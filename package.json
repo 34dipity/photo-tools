@@ -1,0 +1,19 @@
+{
+	"name": "photo-tools",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"lint": "biome check src tests",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test tests/*.test.mjs",
+		"check": "npm run lint && npm run typecheck && npm test && npm audit"
+	},
+	"dependencies": {
+		"fflate": "0.8.4"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"playwright": "1.66.1",
+		"typescript": "6.0.3"
+	}
+}
