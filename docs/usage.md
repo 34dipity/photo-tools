@@ -64,6 +64,10 @@ mise x -- ./photo-tools --batch --preset compact --format jpg -o posts *.heic
 
 Batch mode uses each input name with the chosen extension.
 Existing files and duplicate output names stop the batch before writing.
+The command writes each image to a temporary directory beside the destination.
+It creates a hard link to the completed image when the file system supports hard links.
+Otherwise, it copies the image without replacing an existing file.
+An interruption during the copy can leave a partial file.
 If a later photo fails to decode or fit the limit, earlier exports remain in place.
 Use a fresh destination for another run.
 
