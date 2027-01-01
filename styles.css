@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 1.125rem/1.75 system-ui, sans-serif; color: black; background: white; overflow-wrap: anywhere; }
+header, .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+header { border-bottom: 2px solid; padding: .9rem 4vw; }
+strong { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.45rem; letter-spacing: -.045em; }
+header span { font-size: 1rem; }
+svg { width: 1.25rem; height: 1.25rem; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+strong svg, .layouts svg { stroke: none; fill: currentColor; width: 2rem; height: 2rem; }
+main { display: grid; max-width: 108rem; margin: auto; padding: 1.8rem 4vw; gap: 2rem; }
+main > *, .fields > *, fieldset { min-width: 0; }
+h1, h2, legend, p { margin: 0; }
+h1 { font-size: clamp(1.8rem, 3.3vw, 3rem); letter-spacing: -.055em; line-height: 1.2; }
+h2, legend { font-size: 1.4rem; font-weight: 700; letter-spacing: -.035em; }
+button, a, input, select { min-height: 48px; min-width: 48px; font: inherit; line-height: 1.35; color: black; background: white; border: 1px solid; border-radius: .35rem; padding: .5rem .7rem; }
+button, a { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+input, select { display: block; width: 100%; font-weight: 450; font-size: 1.125rem; margin-top: .25rem; }
+select { cursor: pointer; }
+input:invalid { border: 3px double; }
+button:disabled { cursor: default; border-style: dashed; }
+:is(button:enabled, a):hover { text-decoration: underline; outline: 1px solid black; }
+#download, #choose { border-color: black; background: black; color: white; padding: .7rem 1.35rem; }
+:focus-visible, .layouts label:has(:focus-visible) { outline: 3px solid black; outline-offset: 3px; }
+#stage { display: grid; place-items: center; margin: 1.4rem 0; min-height: 14rem; }
+#stage:has(#empty:not([hidden])) { border: 2px dashed; border-radius: .6rem; min-height: clamp(20rem, 57vh, 42rem); }
+#empty { text-align: center; padding: 2rem 1rem; }
+.illustration { width: 7rem; height: auto; stroke-width: 2.5; }
+#empty h2 { font-size: 1.65rem; margin-top: .5rem; }
+#choose { margin-top: 1.35rem; }
+#preview { max-width: 100%; max-height: 60vh; outline: 1px solid; }
+#result { font-variant-numeric: tabular-nums; }
+#errors:not(:empty) { border-left: 4px solid; padding: .5rem 1rem; margin-bottom: 1rem; }
+fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: .6rem; }
+fieldset + fieldset { border-top: 1px solid; padding-top: .8rem; }
+fieldset + fieldset legend { float: left; width: 100%; }
+label { display: block; font-size: 1rem; font-weight: 600; }
+label svg { vertical-align: middle; margin-right: .4rem; width: 1.1rem; }
+.fields, .layouts { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
+.fields { margin-top: .8rem; }
+.layouts { grid-template-columns: repeat(auto-fit,minmax(min(100%,5.3rem),1fr)); gap: .55rem; }
+.layouts label { position: relative; text-align: center; border: 1px solid black; border-radius: .35rem; padding: .45rem .1rem; line-height: 1.4; }
+.layouts svg { display: block; margin: 0 auto .2rem; }
+.layouts input { appearance: none; position: absolute; inset: 0; margin: 0; height: 100%; cursor: pointer; background: none; border: none; }
+.layouts label:has(:checked) { background: black; color: white; }
+.layouts label:hover { text-decoration: underline; }
+#photos { margin-top: 1.5rem; }
+#photos .bar { margin-bottom: .7rem; }
+.photo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .65rem 0; border-top: 1px solid; }
+.photo img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+.photo span { flex: 1 1 9rem; }
+.photo button { padding: .5rem; }
+[data-turns="1"] { rotate: 90deg; }
+[data-turns="2"] { rotate: 180deg; }
+[data-turns="3"] { rotate: 270deg; }
+@media (min-width: 64rem) {
+  main { grid-template-columns: minmax(0,1fr) 27rem; gap: 2.5rem; }
+  form { border-left: 1px solid; padding-left: 2rem; }
+  .layouts { grid-template-columns: repeat(4,1fr); }
+}
+@media (max-width: 36rem) {
+  header { gap: .3rem; }
+  main { padding-block: 1rem; gap: .5rem; }
+  .photo { display: grid; grid-template-columns: repeat(4,1fr); }
+  .photo span { grid-column: span 3; }
+  .layouts { grid-template-columns: repeat(2,1fr); }
+}
