@@ -67,3 +67,24 @@ test("gridAndFeature", async () => {
 	}
 	assert.throws(() => arrange([1, 1], { ...settings, gap: 140 }), RangeError);
 });
+
+test("fixedAspect", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const s = {
+		layout: "auto",
+		width: 1600,
+		height: 1600,
+		border: 10,
+		gap: 15,
+		aspect: 16 / 9,
+	};
+	const plan = arrange([1, 0.5, 2], s);
+	assert.equal(plan.width, 1600);
+	assert.equal(plan.height, 900);
+	for (const tile of plan.tiles) {
+		assert.ok(tile.x >= 10 && tile.x + tile.width <= 1590);
+		assert.ok(tile.y >= 10 && tile.y + tile.height <= 890);
+	}
+	assert.throws(() => arrange([1], { ...s, columns: 0 }), RangeError);
+	assert.throws(() => arrange([1], { ...s, gap: -1 }), RangeError);
+});

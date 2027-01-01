@@ -5,6 +5,7 @@ export type Settings = Size & {
 	layout: string;
 	columns?: number;
 	cellRatio?: number;
+	aspect?: number;
 	gap: number;
 	border: number;
 };
@@ -129,7 +130,43 @@ function grid(count: number, settings: Settings): Plan {
 	};
 }
 
-export function arrange(ratios: number[], settings: Settings) {
+export function arrange(ratios: number[], settings: Settings): Plan {
+	const {
+		width,
+		height,
+		border,
+		gap,
+		columns = 2,
+		cellRatio = 1,
+		aspect = 0,
+	} = settings;
+	if (
+		![width, height, border, gap, columns].every(Number.isSafeInteger) ||
+		gap < 0 ||
+		border < 0 ||
+		columns < 1 ||
+		width <= 2 * border ||
+		height <= 2 * border ||
+		!Number.isFinite(cellRatio) ||
+		cellRatio <= 0 ||
+		!Number.isFinite(aspect) ||
+		aspect < 0
+	)
+		throw new RangeError("Check the dimensions, spacing, and column count.");
+	if (!aspect) return pack(ratios, settings);
+	const w = Math.min(width, Math.round(height * aspect));
+	const h = Math.min(height, Math.round(width / aspect));
+	const content = pack(ratios, { ...settings, width: w, height: h });
+	const dx = Math.floor((w - content.width) / 2);
+	const dy = Math.floor((h - content.height) / 2);
+	return {
+		width: w,
+		height: h,
+		tiles: content.tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })),
+	};
+}
+
+function pack(ratios: number[], settings: Settings): Plan {
 	const { layout } = settings;
 	if (!ratios.length || ratios.some((r) => !(r > 0 && Number.isFinite(r))))
 		throw new RangeError("Choose photos with valid dimensions.");

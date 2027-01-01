@@ -91,8 +91,11 @@ function paint(items: Photo[]) {
 			border: number("border"),
 			columns: number("columns"),
 			cellRatio: number("ratio"),
+			aspect: Number(new FormData(form).get("aspect")),
 		},
 	);
+	if (plan.width * plan.height > 32000000)
+		throw new RangeError("Reduce the output to 32 megapixels or less.");
 	const canvas = document.createElement("canvas");
 	canvas.width = plan.width;
 	canvas.height = plan.height;
