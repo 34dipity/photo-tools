@@ -10,21 +10,40 @@ import {
 
 export const layouts = ["auto", "row", "column", "rows", "grid", "left", "top"];
 
-function sketch(plan: Plan) {
-	const scale = Math.min(56 / plan.width, 26 / plan.height);
-	const lines = Array.from(
-		{ length: Math.ceil((plan.height * scale) / 2) },
-		() => Array<string>(Math.ceil(plan.width * scale)).fill(" "),
+export function sketch(
+	plan: Plan,
+	columns = Math.min(80, Math.max(1, (process.stdout.columns || 80) - 2)),
+	rows = Math.min(18, Math.max(1, (process.stdout.rows || 30) - 12)),
+) {
+	const scale = Math.min(columns / plan.width, (2 * rows) / plan.height);
+	const width = Math.min(columns, Math.ceil(plan.width * scale));
+	const height = Math.min(rows, Math.ceil((plan.height * scale) / 2));
+	const lines = Array.from({ length: height }, () =>
+		Array<string>(width).fill(" "),
 	);
+	function interval(
+		start: number,
+		span: number,
+		factor: number,
+		length: number,
+	) {
+		const a = Math.min(length - 1, Math.ceil(start * factor));
+		return [
+			a,
+			Math.max(a, Math.min(length, Math.floor((start + span) * factor)) - 1),
+		];
+	}
 	for (const [i, t] of plan.tiles.entries()) {
-		const l = Math.floor(t.x * scale),
-			r = Math.ceil((t.x + t.width) * scale) - 1;
-		const top = Math.floor((t.y * scale) / 2),
-			bottom = Math.ceil(((t.y + t.height) * scale) / 2) - 1;
+		const [l, r] = interval(t.x, t.width, scale, width);
+		const [top, bottom] = interval(t.y, t.height, scale / 2, height);
 		for (let y = top; y <= bottom; y++) {
-			for (let x = l; x <= r; x++)
-				lines[y][x] =
-					y === top || y === bottom ? "-" : x === l || x === r ? "|" : " ";
+			const line = lines[y];
+			line[l] = line[r] = "│";
+			if (y === top || y === bottom) {
+				line.fill("─", l + 1, r);
+				line[l] = y === top ? "╭" : "╰";
+				line[r] = y === top ? "╮" : "╯";
+			}
 		}
 		const id = String(i + 1);
 		if (id.length <= r - l + 1)

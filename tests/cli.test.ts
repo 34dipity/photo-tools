@@ -666,3 +666,28 @@ test("stylePreview", async () => {
 	);
 	assert.ok(row.subarray(0, 32 * 3).every((v) => v === 0));
 });
+
+test("framedSketch", async () => {
+	const { sketch } = await import("../src/terminal.ts");
+	assert.equal(typeof sketch, "function");
+	const p = {
+		width: 400,
+		height: 200,
+		tiles: [
+			{ x: 10, y: 10, width: 180, height: 180 },
+			{ x: 210, y: 10, width: 180, height: 180 },
+		],
+	};
+	const lines = sketch(p, 40, 10).split("\n");
+	assert.equal(lines.length, 10);
+	assert.ok(lines.every((line: string) => line.length <= 40));
+	assert.ok(lines.some((line: string) => /╭─+╮\s+╭─+╮/.test(line)));
+	assert.ok(lines.some((line: string) => /│\s+1\s+│\s+│\s+2\s+│/.test(line)));
+	assert.ok(lines.some((line: string) => /╰─+╯\s+╰─+╯/.test(line)));
+	for (let width = 5; width <= 75; width++) {
+		const rows = sketch(p, width, 5).split("\n");
+		assert.ok(
+			rows.length <= 5 && rows.every((line: string) => line.length <= width),
+		);
+	}
+});
