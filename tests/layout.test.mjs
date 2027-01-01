@@ -166,6 +166,30 @@ test("roundedEdges", async () => {
 		border: 0,
 	};
 	const plan = arrange([2, 1.5, 0.75], limits);
+	for (const columns of [1, 2, 3, 4]) {
+		for (const width of [379, 380, 381, 382]) {
+			const packed = arrange([2, 1.5, 0.75, 2, 1, 1.5, 1, 2], {
+				...limits,
+				width,
+				layout: "rows",
+				columns,
+			});
+			let bottom = 0;
+			for (let i = 0; i < packed.tiles.length; i += columns) {
+				const line = packed.tiles.slice(i, i + columns);
+				let right = 0;
+				for (const t of line) {
+					assert.equal(t.x, right);
+					assert.equal(t.y, bottom);
+					assert.equal(t.height, line[0].height);
+					right += t.width + limits.gap;
+				}
+				assert.equal(right - limits.gap, packed.width);
+				bottom += line[0].height + limits.gap;
+			}
+			assert.equal(bottom - limits.gap, packed.height);
+		}
+	}
 	const last = plan.tiles[2];
 	assert.equal(last.y + last.height, plan.height);
 	for (const width of [379, 387, 391, 405]) {
