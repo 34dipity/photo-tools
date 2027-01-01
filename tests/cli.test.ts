@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
 
+const entryPoint = join(import.meta.dirname, "..", "src", "cli.ts");
+const launcher = join(import.meta.dirname, "..", "photo-tools");
 const scratch = mkdtempDisposableSync(join(tmpdir(), "photo-tools-"));
 after(() => scratch.remove());
 
@@ -42,7 +44,7 @@ test("orientAndComposite", async () => {
 test("defaultCommand", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const cli = entryPoint;
 	const run = () =>
 		spawnSync(process.execPath, [cli, image, image], {
 			cwd: dir,
@@ -62,7 +64,7 @@ test("defaultCommand", async () => {
 test("commandLimits", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const cli = entryPoint;
 	const run = (size: string) =>
 		spawnSync(
 			process.execPath,
@@ -101,7 +103,7 @@ test("commandLayout", async () => {
 		spawnSync(
 			process.execPath,
 			[
-				new URL("../src/cli.ts", import.meta.url).pathname,
+				entryPoint,
 				"--layout",
 				layout,
 				"--gap",
@@ -140,7 +142,7 @@ test("individualFiles", async () => {
 	const second = join(dir, "photo two.tif");
 	copyFileSync(image, second);
 	const args = [
-		new URL("../src/cli.ts", import.meta.url).pathname,
+		entryPoint,
 		"--batch",
 		"-o",
 		"posts",
@@ -165,11 +167,10 @@ test("individualFiles", async () => {
 test("showUsage", async () => {
 	const { spawnSync } = await import("node:child_process");
 	const { dir } = fixture();
-	const run = spawnSync(
-		process.execPath,
-		[new URL("../src/cli.ts", import.meta.url).pathname, "--help"],
-		{ cwd: dir, encoding: "utf8" },
-	);
+	const run = spawnSync(process.execPath, [entryPoint, "--help"], {
+		cwd: dir,
+		encoding: "utf8",
+	});
 	assert.equal(run.status, 0, run.stderr);
 	assert.match(run.stdout, /--max-bytes/);
 	assert.match(run.stdout, /--layout/);
@@ -179,7 +180,7 @@ test("showUsage", async () => {
 test("interactiveChoice", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const cli = entryPoint;
 	const run = (input: string) =>
 		spawnSync(process.execPath, [cli, "-i", image, image], {
 			input,
@@ -208,7 +209,7 @@ test("launchFromPhotoFolder", async () => {
 		"plasma:fractal",
 		file,
 	]);
-	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const command = launcher;
 	const result = spawnSync(
 		command,
 		[file, "-o", "post.jpg", "--max-bytes", "7KB", "--max-edge", "720"],
@@ -229,7 +230,7 @@ test("interactiveLimits", async () => {
 	const { spawnSync } = await import("node:child_process");
 	const other = join(dir, "second.png");
 	execFileSync("magick", ["-size", "100x200", "xc:red", other]);
-	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const cmd = launcher;
 	const input = "size bad\nsize 8KB\nedge 320\nswap 1 2\nrow\ns\n";
 	const result = spawnSync(cmd, ["-i", image, other], {
 		input,
@@ -255,7 +256,7 @@ test("interactiveLimits", async () => {
 
 test("padSinglePhoto", async () => {
 	const { dir, image } = fixture();
-	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const command = launcher;
 	const output = join(dir, "framed.png");
 	execFileSync(command, [
 		image,
@@ -273,11 +274,11 @@ test("padSinglePhoto", async () => {
 test("scriptedPreview", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const run = spawnSync(
-		new URL("../photo-tools", import.meta.url).pathname,
-		["-i", image],
-		{ input: "q\n", cwd: dir, encoding: "utf8" },
-	);
+	const run = spawnSync(launcher, ["-i", image], {
+		input: "q\n",
+		cwd: dir,
+		encoding: "utf8",
+	});
 	assert.equal(run.status, 0, run.stderr);
 	assert.doesNotMatch(run.stdout, /Enter a layout/);
 	assert.match(run.stdout, /portrait photo.tiff/);
@@ -288,7 +289,7 @@ test("mixedFormats", async () => {
 	const portrait = join(dir, "portrait.png");
 	execFileSync("magick", ["-size", "90x180", "xc:red", portrait]);
 	const out = join(dir, "blog.webp");
-	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
+	execFileSync(launcher, [
 		portrait,
 		image,
 		image,
@@ -326,11 +327,7 @@ test("cmykColor", async () => {
 		file,
 	]);
 	const output = join(dir, "post.png");
-	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
-		file,
-		"-o",
-		output,
-	]);
+	execFileSync(launcher, [file, "-o", output]);
 	const pixel = execFileSync("magick", [
 		output,
 		"-crop",
@@ -354,7 +351,7 @@ test("seamlessStrip", async () => {
 		return path;
 	});
 	const out = join(dir, "pair.png");
-	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
+	execFileSync(launcher, [
 		...files,
 		"-l",
 		"row",
@@ -378,7 +375,7 @@ test("seamlessStrip", async () => {
 test("exactDecimalBytes", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const cli = new URL("../photo-tools", import.meta.url).pathname;
+	const cli = launcher;
 	for (const [input, expected] of [
 		["1.001KB", 1001],
 		["1.234567MB", 1234567],
@@ -401,7 +398,7 @@ test("rejectBrokenArguments", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
 	const { readdirSync } = await import("node:fs");
-	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const cmd = launcher;
 	for (const option of [
 		"--gap=",
 		"--border= ",
@@ -434,7 +431,7 @@ test("batchPreflight", async () => {
 		readFileSync,
 		readdirSync,
 	} = await import("node:fs");
-	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const cmd = launcher;
 	const output = join(dir, "output");
 	const run = (other: string) =>
 		spawnSync(cmd, ["--batch", image, other, "-o", output], {
@@ -470,7 +467,7 @@ test("batchPreflight", async () => {
 test("interactiveRollback", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
-	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const cmd = launcher;
 	const input =
 		"row\nedge 200\ngap 8\nborder 2\nedge 2\nborder 0x10\ngap 70 px\ngap 70 80\nsize 1KB extra\ns\n";
 	const run = spawnSync(cmd, ["-i", image, image], {
@@ -490,7 +487,7 @@ test("interruptedExport", async () => {
 	const { spawnSync } = await import("node:child_process");
 	const { readFileSync, readdirSync } = await import("node:fs");
 	const input = readFileSync(image);
-	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const cli = entryPoint;
 	function simulate(mode: "partial" | "collision") {
 		const setup = `
 import fs from "node:fs";
@@ -537,7 +534,7 @@ test("exclusiveCopy", async () => {
 	const { dir, image } = fixture();
 	const { spawnSync } = await import("node:child_process");
 	const { readFileSync, readdirSync } = await import("node:fs");
-	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const cli = entryPoint;
 	const setup = `
 import fs from "node:fs";
 import {syncBuiltinESMExports} from "node:module";
@@ -575,7 +572,7 @@ syncBuiltinESMExports();
 
 test("printSpacing", async () => {
 	const { dir } = fixture();
-	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const command = launcher;
 	const source = join(dir, "square.png");
 	execFileSync("magick", ["-size", "200x200", "xc:red", source]);
 	for (const [args, border, gap] of [
@@ -638,7 +635,7 @@ test("stylePreview", async () => {
 	execFileSync("magick", ["-size", "100x100", "xc:blue", file]);
 	const { spawnSync } = await import("node:child_process");
 	const run = spawnSync(
-		new URL("../photo-tools", import.meta.url).pathname,
+		launcher,
 		["-i", "--layout", "grid", file, file, file, file, "-o", "preview.png"],
 		{
 			cwd: dir,
@@ -694,7 +691,7 @@ test("framedSketch", async () => {
 
 test("edgeExport", async () => {
 	const { dir, image } = fixture();
-	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const cmd = launcher;
 	const { spawnSync } = await import("node:child_process");
 	for (const interactive of [false, true]) {
 		const file = join(dir, interactive ? "terminal.png" : "cli.png");
