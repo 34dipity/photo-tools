@@ -374,3 +374,25 @@ test("seamlessStrip", async () => {
 		assert.equal(rgb[i + 2], red ? 0 : 255);
 	}
 });
+
+test("exactDecimalBytes", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const cli = new URL("../photo-tools", import.meta.url).pathname;
+	for (const [input, expected] of [
+		["1.001KB", 1001],
+		["1.234567MB", 1234567],
+		["0.5KiB", 512],
+		["1.5MiB", 1572864],
+		["19.99", 19],
+		["47B", 47],
+	]) {
+		const r = spawnSync(cli, ["-i", image, "--max-bytes", String(input)], {
+			cwd: dir,
+			encoding: "utf8",
+			input: "q\n",
+		});
+		assert.equal(r.status, 0, r.stderr);
+		assert.ok(r.stdout.includes(`Limit ${expected} bytes`), String(input));
+	}
+});

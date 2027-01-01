@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
-import { fit } from "./encoding.ts";
+import { fit, limit } from "./encoding.ts";
 import { help } from "./help.ts";
 import { arrangePhotos, type Settings } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
@@ -63,24 +63,6 @@ function integer(
 	if (!Number.isInteger(n) || n < min || n > max)
 		throw Error(`Expected an integer from ${min} to ${max}. Got "${input}".`);
 	return n;
-}
-
-function limit(input: string) {
-	const match = /^(\d+(?:\.\d+)?)\s*(b|kb|mb|kib|mib)?$/i.exec(input);
-	const units: Record<string, number> = {
-		b: 1,
-		kb: 1000,
-		mb: 1000000,
-		kib: 1024,
-		mib: 1048576,
-	};
-	if (match) {
-		const n = Math.floor(
-			Number(match[1]) * units[(match[2] ?? "b").toLowerCase()],
-		);
-		if (Number.isSafeInteger(n) && n > 0) return n;
-	}
-	throw Error("Use a positive byte limit such as 500KB or 2MiB.");
 }
 
 function ratio(input: string) {

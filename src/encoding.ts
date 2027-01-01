@@ -1,5 +1,34 @@
 import type { Size } from "./layout.ts";
 
+const units: Record<string, number> = {
+	b: 1,
+	kb: 1000,
+	mb: 1000000,
+	kib: 1024,
+	mib: 1048576,
+};
+
+export function limit(input: string, unit = 1): number {
+	const match = /^(\d*\.?\d+)(?:e([+-]?\d+))?\s*(b|kb|mb|kib|mib)?$/i.exec(
+		input,
+	);
+	if (match && input.length <= 64) {
+		const [, digits, exponent, suffix] = match;
+		const [whole, fraction = ""] = digits.split(".");
+		const scale = Number(exponent ?? 0) - fraction.length;
+		if (scale >= -80 && scale <= 16) {
+			const multiplier = suffix ? units[suffix.toLowerCase()] : unit;
+			const raw = BigInt(whole + fraction) * BigInt(multiplier);
+			const power = 10n ** BigInt(Math.abs(scale));
+			const bytes = Number(scale < 0 ? raw / power : raw * power);
+			if (Number.isSafeInteger(bytes) && bytes > 0) return bytes;
+		}
+	}
+	throw new RangeError(
+		"Increase the file size limit to at least one byte and use a valid unit.",
+	);
+}
+
 type Limits = Size & { quality?: number; bytes: number };
 type Encode = (
 	width: number,

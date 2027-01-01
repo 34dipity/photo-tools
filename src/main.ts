@@ -1,5 +1,5 @@
 import { zipSync } from "fflate";
-import { encodeCanvas, fit } from "./encoding.ts";
+import { encodeCanvas, fit, limit } from "./encoding.ts";
 import { arrangePhotos } from "./layout.ts";
 import { profiles } from "./profiles.ts";
 
@@ -192,7 +192,7 @@ async function prepare(
 					width: canvas.width,
 					height: canvas.height,
 					quality: format === "png" ? undefined : number("quality"),
-					bytes: Math.floor(number("limit") * number("unit")),
+					bytes: limit(value("limit"), number("unit")),
 				},
 				async (w, h, q) => {
 					if (current !== revision) throw new Error("Settings changed.");
