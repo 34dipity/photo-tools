@@ -91,11 +91,68 @@ export async function fit(spec: Limits, encoder: Encode) {
 	throw new RangeError("Increase the file size limit or try another format.");
 }
 
-export function encodeCanvas(
+function encodeInWorker() {
+	self.onmessage = async ({
+		data,
+	}: MessageEvent<{ bitmap: ImageBitmap; options: ImageEncodeOptions }>) => {
+		try {
+			const { bitmap, options } = data;
+			const target = new OffscreenCanvas(bitmap.width, bitmap.height);
+			const ctx = target.getContext("2d");
+			if (!ctx) throw Error("Canvas unavailable.");
+			ctx.drawImage(bitmap, 0, 0);
+			bitmap.close();
+			self.postMessage(await target.convertToBlob(options));
+		} catch {
+			self.postMessage(null);
+		}
+	};
+}
+
+async function backgroundBlob(
+	canvas: HTMLCanvasElement,
+	options: ImageEncodeOptions,
+) {
+	const script = new Blob(["(", encodeInWorker.toString(), ")()"], {
+		type: "text/javascript",
+	});
+	const url = URL.createObjectURL(script);
+	let worker: Worker | undefined;
+	let bitmap: ImageBitmap | undefined;
+	try {
+		const image = await createImageBitmap(canvas);
+		bitmap = image;
+		const channel = new Worker(url);
+		worker = channel;
+		return await new Promise<Blob | null>((resolve) => {
+			channel.onmessage = ({ data }) =>
+				resolve(data instanceof Blob ? data : null);
+			channel.onmessageerror = () => resolve(null);
+			channel.onerror = (error) => {
+				error.preventDefault();
+				resolve(null);
+			};
+			channel.postMessage({ bitmap: image, options }, [image]);
+		});
+	} finally {
+		worker?.terminate();
+		bitmap?.close();
+		URL.revokeObjectURL(url);
+	}
+}
+
+export async function encodeCanvas(
 	canvas: HTMLCanvasElement,
 	format: string,
 	quality?: number,
 ) {
+	if (typeof Worker === "function" && typeof OffscreenCanvas === "function") {
+		const blob = await backgroundBlob(canvas, {
+			type: format,
+			quality: quality === undefined ? undefined : quality / 100,
+		}).catch(() => null);
+		if (blob?.size && blob.type === format) return blob;
+	}
 	return new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob(
 			(blob) => {

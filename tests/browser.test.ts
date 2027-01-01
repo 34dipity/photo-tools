@@ -372,6 +372,7 @@ test("resetInvalidatesPreview", async () => {
 		await link.waitFor();
 		assert.equal(await link.getAttribute("download"), "collage.jpg");
 		const peak = await page.evaluate(async () => {
+			Object.defineProperty(window, "Worker", { value: undefined });
 			const original = HTMLCanvasElement.prototype.toBlob;
 			let active = 0,
 				highest = 0;
@@ -590,5 +591,40 @@ test("mobileNavigation", async () => {
 			await page.evaluate(() => document.activeElement?.id),
 			"choose",
 		);
+	});
+});
+
+test("backgroundExport", async () => {
+	await visit(async (page) => {
+		await page.evaluate(() => {
+			HTMLCanvasElement.prototype.toBlob = () => {
+				document.body.dataset.pending = "main";
+			};
+		});
+		await selectPhotos(page);
+		for (const name of ["Auto", "Row", "Stack", "Lead left", "Lead top"]) {
+			if (name !== "Auto") await page.getByText(name, { exact: true }).click();
+			await page.locator("#download[href], body[data-pending]").waitFor();
+			assert.equal(
+				await page.locator("body").getAttribute("data-pending"),
+				null,
+				"Export cannot depend on main thread idle time",
+			);
+			const preview = page.locator("#preview");
+			assert.match(
+				(await preview.getAttribute("alt")) ?? "",
+				new RegExp(`^${name} layout`),
+			);
+			assert.equal(
+				await page.locator("#download").getAttribute("href"),
+				await preview.getAttribute("src"),
+			);
+			assert.ok(
+				await preview.evaluate(async (image: HTMLImageElement) => {
+					await image.decode();
+					return image.naturalWidth > 0 && image.naturalHeight > 0;
+				}),
+			);
+		}
 	});
 });
