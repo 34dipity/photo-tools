@@ -113,7 +113,12 @@ export const faults = [
 	["main", "browser/gridFit", '"cover" ? Math.max', '"cover" ? Math.min'],
 	["main", "browser/rotatePhoto", "photo.turns + 1", "photo.turns + 2"],
 	["main", "browser/photoOrder", "move(i - 1)", "move(i + 1)"],
-	["main", "browser/ignoreHiddenFields", "field.disabled)", "false)"],
+	[
+		"main",
+		"browser/ignoreHiddenFields",
+		"Number(field.defaultValue)",
+		"Number(field.value)",
+	],
 	[
 		"main",
 		"browser/resetInvalidatesPreview",

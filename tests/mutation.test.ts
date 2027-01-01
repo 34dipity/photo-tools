@@ -47,8 +47,9 @@ test("mutationInventory", async () => {
 		);
 		assert.ok(!faults.has(changed));
 		faults.add(changed);
+		assert.match(selection, /^[a-z]+\/[a-zA-Z]+$/);
 		const [suite, name] = selection.split("/");
-		assert.match(name, /^[a-zA-Z]+$/);
+
 		const file = readdirSync("tests").find((f) =>
 			f.startsWith(`${suite}.test.`),
 		);
