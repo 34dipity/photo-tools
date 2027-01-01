@@ -631,3 +631,38 @@ test("printSpacing", async () => {
 	const { inspect } = await import("../src/magick.ts");
 	assert.deepEqual(inspect(out), { width: 675, height: 450 });
 });
+
+test("stylePreview", async () => {
+	const { dir } = fixture();
+	const file = join(dir, "blue.png");
+	execFileSync("magick", ["-size", "100x100", "xc:blue", file]);
+	const { spawnSync } = await import("node:child_process");
+	const run = spawnSync(
+		new URL("../photo-tools", import.meta.url).pathname,
+		["-i", "--layout", "grid", file, file, file, file, "-o", "preview.png"],
+		{
+			cwd: dir,
+			encoding: "utf8",
+			input:
+				"edge 800\nspacing gallery\ncolumns 4\ncolumns auto\nbackground black\nspacing bad\ns\n",
+		},
+	);
+	assert.equal(run.status, 0, run.stderr);
+	assert.match(run.stdout, /Gap 6 px\s+Border 8 px/);
+	assert.match(run.stdout, /Columns 4/);
+	assert.match(run.stdout, /Spacing gallery\s+Background black\s+Columns 2/);
+	assert.match(run.stdout, /Gap 12 px\s+Border 32 px/);
+	const row = execFileSync("magick", [
+		join(dir, "preview.png"),
+		"-crop",
+		"800x1+0+100",
+		"-depth",
+		"8",
+		"rgb:-",
+	]);
+	assert.equal(
+		row.findIndex((c) => c > 240),
+		32 * 3 + 2,
+	);
+	assert.ok(row.subarray(0, 32 * 3).every((v) => v === 0));
+});

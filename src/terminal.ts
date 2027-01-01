@@ -1,6 +1,12 @@
 import { basename } from "node:path";
 import { createInterface } from "node:readline";
-import type { Plan, Settings, Size } from "./layout.ts";
+import {
+	type arrangePhotos,
+	type Plan,
+	type Settings,
+	type Size,
+	spacingModes,
+} from "./layout.ts";
 
 export const layouts = ["auto", "row", "column", "rows", "grid", "left", "top"];
 
@@ -32,8 +38,8 @@ function sketch(plan: Plan) {
 }
 
 export async function choose(
-	settings: Settings & { bytes: number },
-	plan: () => Plan,
+	settings: Settings & { bytes: number; paper: string },
+	plan: () => ReturnType<typeof arrangePhotos>,
 	files: string[],
 	sizes: Size[],
 	limit: (input: string) => number,
@@ -50,12 +56,21 @@ export async function choose(
 				.join("   "),
 		);
 		console.log(
-			`Limit ${settings.bytes} bytes   Gap ${settings.gap} px   Border ${settings.border} px`,
+			`Limit ${settings.bytes} bytes   Gap ${p.gap} px   Border ${p.border} px`,
 		);
 		console.log(
 			`\n${settings.layout}  ${p.width}x${p.height} px before compression\n${sketch(p)}`,
 		);
+		const columns =
+			settings.layout === "grid" || settings.layout === "rows"
+				? `   Columns ${p.columns ?? 2}`
+				: "";
+		console.log(
+			`Spacing ${settings.spacing}   Background ${settings.paper}${columns}`,
+		);
 		if (!process.stdin.isTTY) return;
+		console.log(`Spacing: ${spacingModes.join(" / ")}`);
+		console.log("Examples: spacing gallery / background black / columns auto");
 		console.log(`Layout: ${layouts.join(" / ")}`);
 		console.log(
 			"Examples: swap 1 2 / size 500KB / edge 1600 / gap 8 / border 20",
@@ -82,6 +97,24 @@ export async function choose(
 			let swapped = false;
 			try {
 				const n = Number(arg);
+				if (
+					command === "spacing" ||
+					command === "background" ||
+					(command === "columns" && arg === "auto")
+				) {
+					if (parts.length !== 2) throw Error("Enter a single value.");
+					if (command === "spacing") {
+						if (!spacingModes.includes(arg))
+							throw Error(`Choose spacing from ${spacingModes.join(", ")}.`);
+						settings.spacing = arg;
+					} else if (command === "background") {
+						if (arg !== "black" && arg !== "white")
+							throw Error("Choose black or white.");
+						settings.paper = arg;
+					} else settings.columns = undefined;
+					show();
+					continue;
+				}
 				if (command !== "size" && !layouts.includes(answer)) {
 					const count = command === "swap" ? 3 : 2;
 					if (
@@ -93,6 +126,8 @@ export async function choose(
 						);
 				}
 				if (layouts.includes(answer)) settings.layout = answer;
+				else if (command === "columns" && n >= 1 && n <= 128)
+					settings.columns = n;
 				else if (command === "size")
 					settings.bytes = limit(parts.slice(1).join(" "));
 				else if (
