@@ -88,3 +88,20 @@ test("mutationCoverage", async () => {
 		"layout",
 	]);
 });
+
+test("listMutations", async () => {
+	const { spawnSync } = await import("node:child_process");
+	const { faults } = await import("./faults.ts");
+	const list = spawnSync(process.execPath, ["tests/campaign.ts", "--list"], {
+		encoding: "utf8",
+		timeout: 5000,
+	});
+	assert.equal(list.status, 0, list.stderr);
+	assert.deepEqual(
+		list.stdout
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line)),
+		faults,
+	);
+});
