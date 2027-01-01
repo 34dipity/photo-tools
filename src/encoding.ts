@@ -40,6 +40,7 @@ export async function fit(spec: Limits, encode: Encode) {
 	const { quality, bytes } = spec;
 	const longest = Math.max(spec.width, spec.height);
 	let side = longest;
+	let retriedNearLimit = false;
 	while (side >= 1) {
 		const width = Math.max(1, Math.round((spec.width * side) / longest));
 		const height = Math.max(1, Math.round((spec.height * side) / longest));
@@ -59,6 +60,16 @@ export async function fit(spec: Limits, encode: Encode) {
 					} else high = q - 1;
 				}
 				return { width, height, quality: low, blob };
+			}
+			const nearLimit =
+				!retriedNearLimit && width * height <= 65536 && blob.size - bytes <= 64;
+			if (side === 1 || nearLimit) {
+				retriedNearLimit = true;
+				for (let q = quality - 1; q > 48; q--) {
+					const trial = await encode(width, height, q);
+					if (trial.size <= bytes)
+						return { width, height, quality: q, blob: trial };
+				}
 			}
 		}
 		if (side === 1) break;

@@ -20,3 +20,17 @@ test("fitEncodedFile", async () => {
 	);
 	assert.ok(lossless.blob.size <= 10);
 });
+
+test("nonMonotoneSizes", async () => {
+	const { fit } = await import("../src/encoding.ts");
+	const spec = { width: 16, height: 16, bytes: 286, quality: 85 };
+	const result = await fit(
+		spec,
+		async (_w, _h, q) =>
+			new Blob([new Uint8Array(q === 60 ? 286 : q === 48 ? 287 : 288)]),
+	).catch(() => null);
+	assert.ok(result, "An intermediate quality fits at the original dimensions");
+	assert.equal(result.width, 16);
+	assert.equal(result.quality, 60);
+	assert.equal(result.blob.size, 286);
+});
