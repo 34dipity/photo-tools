@@ -91,3 +91,12 @@ test("savePreview", async () => {
 		assert.ok(bytes.length <= 1000000);
 	});
 });
+
+test("layoutChoices", async () => {
+	await visit(async (page) => {
+		assert.equal(await page.getByRole("radio").count(), 8);
+		assert.equal(await page.getByLabel("Max width").inputValue(), "1600");
+		assert.equal(await page.getByLabel("Max height").inputValue(), "1600");
+		assert.equal(await page.getByLabel("Max file size").inputValue(), "1000");
+	});
+});
