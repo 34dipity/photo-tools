@@ -2,3 +2,11 @@ node_modules/
 app.js
 .DS_Store
 test-results/
+npm-debug.log*
+*.tsbuildinfo
+/playwright-report/
+/collage.jpg
+/collage.png
+/collage.webp
+/post.webp
+/exports/
