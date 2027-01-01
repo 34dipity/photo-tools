@@ -249,3 +249,20 @@ test("interactiveLimits", async () => {
 	]);
 	assert.ok(color[0] > 240 && color[2] < 10);
 });
+
+test("padSinglePhoto", async () => {
+	const { dir, image } = fixture();
+	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const output = join(dir, "framed.png");
+	execFileSync(command, [
+		image,
+		"--aspect",
+		"1:1",
+		"--border",
+		"10",
+		"-o",
+		output,
+	]);
+	const { inspect } = await import("../src/magick.ts");
+	assert.deepEqual(inspect(output), { width: 200, height: 200 });
+});

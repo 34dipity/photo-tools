@@ -4,7 +4,7 @@ import { extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit } from "./encoding.ts";
 import { help } from "./help.ts";
-import { arrange, type Settings } from "./layout.ts";
+import { arrangePhotos, type Settings } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
 import { profiles } from "./profiles.ts";
 import { choose, layouts } from "./terminal.ts";
@@ -26,17 +26,7 @@ async function save(files: string[], output: string, options: Options) {
 			? { width: size.height, height: size.width }
 			: size;
 	});
-	const preview = () => {
-		const box = { ...options };
-		if (files.length === 1 && box.layout !== "grid") {
-			box.width = Math.min(box.width, sizes[0].width + 2 * box.border);
-			box.height = Math.min(box.height, sizes[0].height + 2 * box.border);
-		}
-		return arrange(
-			sizes.map((s) => s.width / s.height),
-			box,
-		);
-	};
+	const preview = () => arrangePhotos(sizes, options);
 	if (
 		options.interactive &&
 		!(await choose(options, preview, files, sizes, limit))

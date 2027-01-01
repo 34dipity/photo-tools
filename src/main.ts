@@ -1,6 +1,6 @@
 import { zipSync } from "fflate";
 import { encodeCanvas, fit } from "./encoding.ts";
-import { arrange } from "./layout.ts";
+import { arrangePhotos } from "./layout.ts";
 import { profiles } from "./profiles.ts";
 
 function element(id: string) {
@@ -69,29 +69,18 @@ function number(name: string) {
 function paint(items: Photo[]) {
 	const sizes = items.map(({ image, turns }) => {
 		const { naturalWidth: w, naturalHeight: h } = image;
-		return turns % 2 ? { w: h, h: w } : { w, h };
+		return turns % 2 ? { width: h, height: w } : { width: w, height: h };
 	});
-	const single = items.length === 1 && value("layout") !== "grid";
-	const cap = (axis: string, length: number) =>
-		single
-			? Math.min(number(axis), length + 2 * number("border"))
-			: number(axis);
-
-	const plan = arrange(
-		sizes.map(({ w, h }) => w / h),
-		{
-			layout: value("layout"),
-			width: cap("width", sizes[0].w),
-			height: cap("height", sizes[0].h),
-			gap: number("gap"),
-			border: number("border"),
-			columns: number("columns"),
-			cellRatio: number("ratio"),
-			aspect: number("aspect"),
-		},
-	);
-	if (plan.width * plan.height > 32000000)
-		throw new RangeError("Reduce the output to 32 megapixels or less.");
+	const plan = arrangePhotos(sizes, {
+		layout: value("layout"),
+		width: number("width"),
+		height: number("height"),
+		gap: number("gap"),
+		border: number("border"),
+		columns: number("columns"),
+		cellRatio: number("ratio"),
+		aspect: number("aspect"),
+	});
 	const canvas = document.createElement("canvas");
 	canvas.width = plan.width;
 	canvas.height = plan.height;
@@ -101,7 +90,7 @@ function paint(items: Photo[]) {
 	ctx.fillRect(0, 0, plan.width, plan.height);
 	plan.tiles.forEach(({ x, y, width, height }, i) => {
 		const { image, turns } = items[i];
-		const { w, h } = sizes[i];
+		const { width: w, height: h } = sizes[i];
 		const scale = value("fit") === "cover" ? Math.max : Math.min;
 		const k = scale(width / w, height / h);
 		const grid = value("layout") === "grid";

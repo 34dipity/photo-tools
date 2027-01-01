@@ -219,3 +219,21 @@ function pack(ratios: number[], settings: Settings): Plan {
 	if (!best) throw new RangeError("Reduce spacing or increase the dimensions.");
 	return best;
 }
+
+export function arrangePhotos(sizes: Size[], settings: Settings): Plan {
+	const box = { ...settings };
+	if (sizes.length === 1 && box.layout !== "grid") {
+		const w = sizes[0].width + 2 * box.border;
+		const h = sizes[0].height + 2 * box.border;
+		const aspect = box.aspect || w / h;
+		box.width = Math.min(box.width, Math.round(Math.max(w, h * aspect)));
+		box.height = Math.min(box.height, Math.round(Math.max(h, w / aspect)));
+	}
+	const plan = arrange(
+		sizes.map((s) => s.width / s.height),
+		box,
+	);
+	if (plan.width * plan.height > 32000000)
+		throw new RangeError("Reduce the output to 32 megapixels or less.");
+	return plan;
+}
