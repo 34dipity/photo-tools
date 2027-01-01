@@ -472,7 +472,7 @@ test("interactiveRollback", async () => {
 	const { spawnSync } = await import("node:child_process");
 	const cmd = new URL("../photo-tools", import.meta.url).pathname;
 	const input =
-		"row\nedge 200\ngap 8\nborder 2\nedge 2\nborder 0x10\ngap 70 px\nsize 1KB extra\ns\n";
+		"row\nedge 200\ngap 8\nborder 2\nedge 2\nborder 0x10\ngap 70 px\ngap 70 80\nsize 1KB extra\ns\n";
 	const run = spawnSync(cmd, ["-i", image, image], {
 		cwd: dir,
 		input,
