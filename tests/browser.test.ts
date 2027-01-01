@@ -245,3 +245,23 @@ test("responsiveControls", async () => {
 		);
 	});
 });
+
+test("canvasShape", async () => {
+	await visit(async (page) => {
+		const shape = page.getByLabel("Canvas shape");
+		assert.equal(await shape.count(), 1);
+		await shape.selectOption({ label: "16:9" });
+		await selectPhotos(page);
+		await page.locator("#download").waitFor();
+		assert.match(
+			(await page.locator("#result").textContent()) ?? "",
+			/1600 × 900/,
+		);
+		await shape.selectOption({ label: "Square" });
+		await page.locator("#download").waitFor();
+		assert.match(
+			(await page.locator("#result").textContent()) ?? "",
+			/1600 × 1600/,
+		);
+	});
+});
