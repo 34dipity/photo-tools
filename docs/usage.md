@@ -39,16 +39,22 @@ mise x -- ./photo-tools --layout grid --columns 2 --tile 4:5 --crop --background
 
 The default blog preset limits both dimensions to 1600 pixels and each file to 1,000,000 bytes.
 Use `--max-edge` to limit both dimensions or `--max-width` and `--max-height` to set different limits.
+Enter pixel dimensions, spacing, and quality as decimal integers.
 Each axis supports up to 8192 pixels.
 The whole canvas can contain up to 32,000,000 pixels.
 
 A bare byte limit counts bytes.
 Use `500KB` for 500,000 bytes or `500KiB` for 512,000 bytes.
+The limit rounds down to whole bytes after conversion.
+For example, `1.001KB` sets a limit of 1,001 bytes.
 The encoder checks the actual file size.
 It can reduce lossy quality and then shrink the whole image.
 The border and gaps shrink with the photos.
 Lossless compression uses the same size check and skips the quality search.
-An impossible budget stops the export.
+Small files can grow even at lower quality settings.
+The encoder retries intermediate settings near a small file limit.
+It can miss a higher quality setting when the file size changes unpredictably.
+If no attempt fits, the export stops.
 
 ## Process individual photos
 
@@ -80,10 +86,29 @@ mise x -- npm run build
 
 ## Check changes
 
-```sh
-mise x -- npx playwright install chromium
-mise x -- npm run check
+Install the three browser engines after installing the project dependencies.
+Run the full check from the project directory.
+
+```nu
+mise x -- npx playwright install chromium firefox webkit
+mise x -- npm run check:quality
 ```
+
+The standard check, `npm run check`, includes offline exports with Chromium, Firefox, and WebKit.
+It also checks the command line, terminal interaction, and saved pixels.
+
+The [bounded tests](../tests/contracts.test.ts) compare 9,000 small square grids with a search over integer tile sizes.
+They check every quality and byte limit from 1 to 100 with a simulated encoder that returns one byte per quality point.
+They also test both orientations of a one-pixel strip for every length through 8192 pixels.
+The results cover the stated inputs and encoder behavior.
+
+The full check adds `npm run mutate`.
+Use `npm run mutate -- --list` to inspect the [selected faults](../tests/faults.ts).
+The runner copies the sources into a temporary directory, checks the unmodified tests, and applies one change at a time.
+Each change must pass type checking and cause the selected assertion to fail.
+A passing test, timeout, build error, or missing test fails the run.
+
+## Design references
 
 The command follows the [Command Line Interface Guidelines for help](https://clig.dev/#help).
 It prints examples with `--help` and reserves prompts for [interactive terminals](https://clig.dev/#interactivity).
