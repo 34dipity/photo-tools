@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 test("fitEncodedFile", async () => {
-	const source = new URL("../src/encoding.ts", import.meta.url);
-	await assert.doesNotReject(import(source));
-	const { fit } = await import(source);
-	const encode = async (w, h, q) => ({ size: w * h * q + 100 });
+	const { fit } = await import("../src/encoding.ts");
+	/** @type {Parameters<typeof fit>[1]} */
+	const encode = async (w, h, q = 1) =>
+		new Blob([new Uint8Array(w * h * q + 100)]);
 	const spec = { width: 100, height: 50, quality: 90, bytes: 350100 };
 	const exact = await fit(spec, encode);
 	assert.equal(exact.quality, 70);
@@ -16,7 +16,7 @@ test("fitEncodedFile", async () => {
 	await assert.rejects(fit({ ...spec, bytes: 1 }, encode), /limit/);
 	const lossless = await fit(
 		{ ...spec, quality: undefined, bytes: 10 },
-		async (w, h) => ({ size: w * h }),
+		async (w, h) => new Blob([new Uint8Array(w * h)]),
 	);
 	assert.ok(lossless.blob.size <= 10);
 });
