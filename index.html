@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'">
   <title>Arrange photos | Photo Tools</title>
+  <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
 </head>
 <body>
   <header>
-    <strong>Photo Tools</strong>
+    <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h8v16H2zM14 4h8v6h-8zM14 14h8v6h-8z"/></svg>Photo Tools</strong>
     <span>Photos stay on your device.</span>
   </header>
   <main>
@@ -17,24 +18,77 @@
       <div class="bar">
         <h1 id="task">Arrange photos</h1>
         <input type="file" accept="image/*" multiple hidden aria-label="Photos">
-        <button id="add" hidden type="button">Add photos</button>
+        <button id="add" hidden type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>Add photos</button>
       </div>
       <noscript>Enable JavaScript to combine photos locally.</noscript>
       <div id="stage">
         <div id="empty">
+          <svg class="illustration" aria-hidden="true" viewBox="0 0 128 88">
+            <path d="M8 23 87 4l14 59-79 19z" fill="white"/>
+            <path d="M31 16h90v65H31z" fill="white"/>
+            <path d="m31 66 25-28 25 24 16-15 24 22M31 73h90"/>
+            <circle cx="94" cy="32" r="7"/>
+          </svg>
           <h2>Drop photos here</h2>
-          <button id="choose" type="button">Choose photos</button>
+          <p>Combine photos or resize each file.</p>
+          <button id="choose" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>Choose photos</button>
         </div>
         <img id="preview" hidden alt="Photo layout">
       </div>
       <div role="alert" id="errors"></div>
       <div class="bar">
         <output id="result" aria-live="polite"></output>
-        <a id="download" hidden download>Download</a>
+        <a id="download" hidden download><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 17v4h18v-4"/></svg>Download</a>
       </div>
       <div id="photos"></div>
     </section>
-    <form id="options"></form>
+    <form id="options" autocomplete="off">
+      <fieldset>
+        <legend>Layout</legend>
+        <div class="layouts">
+          <label><input type="radio" name="layout" value="auto" checked><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 3h10v18H2z M16 3h14v7H16z M16 14h14v7H16z"/></svg>Auto</label>
+          <label><input type="radio" name="layout" value="row"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 6h7v12H2z M13 6h6v12h-6z M23 6h7v12h-7z"/></svg>Row</label>
+          <label><input type="radio" name="layout" value="column"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M5 2h22v8H5z M5 14h22v8H5z"/></svg>Stack</label>
+          <label><input type="radio" name="layout" value="grid"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 3h12v7H2z M18 3h12v7H18z M2 14h12v7H2z M18 14h12v7H18z"/></svg>Grid</label>
+          <label><input type="radio" name="layout" value="rows"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 3h17v7H2z M23 3h7v7h-7z M2 14h7v7H2z M13 14h17v7H13z"/></svg>Rows</label>
+          <label><input type="radio" name="layout" value="left"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 2h17v20H2z M23 2h7v8h-7z M23 14h7v8h-7z"/></svg>Lead left</label>
+          <label><input type="radio" name="layout" value="top"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 2h28v10H2z M2 16h12v6H2z M18 16h12v6H18z"/></svg>Lead top</label>
+          <label><input type="radio" name="layout" value="batch"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 2h19v3H5v12H2z M8 8h22v14H8z"/></svg>Batch</label>
+        </div>
+        <div class="fields">
+          <label id="columnsField" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16M15 4v16"/></svg>Columns<input name="columns" type="number" min="1" max="24" value="2" required></label>
+          <label id="ratioField" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM6 8h12v8H6z"/></svg>Tile shape<select name="ratio">
+            <option value="1">Square</option><option value="1.5">3:2</option>
+            <option value="1.7777777777777777">16:9</option><option value="0.8">4:5</option>
+          </select></label>
+          <label id="fitField" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8V2h6m8 0h6v6m0 8v6h-6M8 22H2v-6"/></svg>Fit<select name="fit">
+            <option value="contain">Full photo</option><option value="cover">Center crop</option>
+          </select></label>
+          <label id="gapField"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v16M21 4v16M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></svg>Gap (px)<input name="gap" type="number" value="12" min="0" max="512" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 2h20v20H2zM7 7h10v10H7z"/></svg>Border (px)<input name="border" type="number" value="0" min="0" max="512" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 21 21 3"/></svg>Background<select name="paper"><option>White</option><option>Black</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Export</legend>
+        <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h6m4 0h10M2 18h10m4 0h6M8 3h4v6H8zM12 15h4v6h-4z"/></svg>Preset<select name="preset">
+          <option value="blog">Blog · 1600 px</option>
+          <option value="compact">Compact · 960 px</option>
+          <option value="wide">Wide · 2400 px</option>
+          <option value="social">Social · 2048 px</option>
+          <option value="custom">Custom</option>
+        </select></label>
+        <div class="fields">
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg>Max width (px)<input name="width" type="number" min="1" max="8192" value="1600" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/></svg>Max height (px)<input name="height" type="number" min="1" max="8192" value="1600" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 13h6M9 17h4"/></svg>Max file size<input name="limit" type="number" min="0.001" step="any" value="1000" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h20v10H2zM7 7v6M12 7v4M17 7v6"/></svg>Unit<select name="unit"><option value="1000">kB</option><option value="1000000">MB</option><option value="1024">KiB</option><option value="1048576">MiB</option><option value="1">Bytes</option></select></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h20v18H2zM2 16l6-6 10 11m-6-7 5-5 5 5"/></svg>Format<select name="format"><option value="jpeg">JPEG</option><option value="webp">WebP</option><option value="png">PNG</option></select></label>
+          <label id="qualityField"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20v-4h3v4zM11 20V10h3v10zM19 20V4h3v16z"/></svg>Quality (%)<input name="quality" type="number" value="90" min="1" max="100" required></label>
+        </div>
+      </fieldset>
+      <button type="reset" id="reset">Reset settings</button>
+    </form>
   </main>
 </body>
 </html>
