@@ -451,3 +451,39 @@ test("frameControls", async () => {
 		);
 	});
 });
+
+test("editorColumns", async () => {
+	await visit(async (page) => {
+		await page.getByText("Grid", { exact: true }).click();
+		const auto = page.getByRole("button", { name: "Auto columns" });
+		assert.equal(await auto.count(), 1);
+		const width = page.getByLabel("Max width");
+		const height = page.getByLabel("Max height");
+		await width.fill("900");
+		await height.fill("300");
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		const columns = page.getByLabel("Columns", { exact: true });
+		await link.waitFor();
+		assert.equal(await columns.inputValue(), "3");
+		await columns.fill("2");
+		await link.waitFor();
+		assert.equal(await auto.getAttribute("aria-pressed"), "false");
+		await width.fill("300");
+		await height.fill("900");
+		await link.waitFor();
+		assert.equal(await columns.inputValue(), "2");
+		await auto.click();
+		await link.waitFor();
+		assert.equal(await columns.inputValue(), "1");
+		await page.getByRole("button", { name: "Remove 0.png" }).click();
+		await link.waitFor();
+		const ratio = await page
+			.locator("#preview")
+			.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				return img.naturalWidth / img.naturalHeight;
+			});
+		assert.ok(Math.abs(ratio - 0.75) < 0.02);
+	});
+});

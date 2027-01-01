@@ -29,6 +29,13 @@ function set(name: string, v: string) {
 }
 
 let spacing = "auto";
+let autoColumns = true;
+const automatic = element("automatic");
+automatic.onclick = () => {
+	autoColumns = !autoColumns;
+	if (autoColumns) set("columns", "2");
+	render();
+};
 const frames = form.querySelectorAll<HTMLButtonElement>(".frames button");
 for (const button of frames)
 	button.onclick = () => {
@@ -43,6 +50,9 @@ for (const button of frames)
 form.oninput = (event) => {
 	const field = event.target;
 	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+		if (field.name === "columns") autoColumns = false;
+		if (field.name === "layout" && field.value === "rows" && autoColumns)
+			set("columns", "2");
 		if (field.name === "gap" || field.name === "border") spacing = "custom";
 		if (field.name === "preset") {
 			const profile = profiles.get(field.value);
@@ -64,6 +74,7 @@ form.oninput = (event) => {
 };
 form.onsubmit = (event) => event.preventDefault();
 form.onreset = () => {
+	autoColumns = true;
 	spacing = "auto";
 	invalidate();
 	setTimeout(render, 0);
@@ -98,10 +109,13 @@ function paint(items: Photo[]) {
 		height: number("height"),
 		gap: number("gap"),
 		border: number("border"),
-		columns: number("columns"),
-		cellRatio: number("ratio"),
+		columns:
+			autoColumns && value("layout") === "grid" ? undefined : number("columns"),
+		cellRatio: number("ratio") || undefined,
 		aspect: number("aspect"),
 	});
+	if (autoColumns && value("layout") === "grid")
+		set("columns", String(plan.columns));
 	if (spacing !== "custom" && items[0] === photos[0]) {
 		set("gap", String(plan.gap));
 		set("border", String(plan.border));
@@ -157,6 +171,8 @@ function invalidate() {
 function render() {
 	const { preview, download, current } = invalidate();
 	const layout = value("layout");
+	automatic.hidden = layout !== "grid";
+	automatic.setAttribute("aria-pressed", String(autoColumns));
 	for (const button of frames)
 		button.setAttribute("aria-pressed", String(button.value === spacing));
 	element("manual").hidden = spacing !== "custom";
