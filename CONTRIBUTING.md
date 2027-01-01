@@ -19,13 +19,19 @@ Run `mise x -- npm run build` after editing the browser code and open `index.htm
 
 Start with a named test that reproduces the problem.
 Use synthetic images so the tests can run without personal photos.
-For layout changes, check the saved pixels and the preview.
+Compare the preview with the saved pixels after a layout change.
 For upload limits, check the dimensions and byte count of the saved file.
 
 Run `mise x -- npm test` to rebuild the editor and run the test suite.
 Run `mise x -- npm run check` before submitting a pull request.
 The check includes linting, type checks, tests, a dependency audit, and a scan for secrets.
 Run `mise x -- npm run check:quality` to include the [mutation tests](docs/usage.md#check-changes).
+
+## Check workflow changes
+
+Run `actionlint` and `zizmor --offline .github/workflows/ci.yml` after editing the workflow.
+The jobs use the [GitHub runner image for Ubuntu 26.04](https://github.com/actions/runner-images) with ImageMagick 7.
+The [actionlint configuration](.github/actionlint.yaml) registers the label for versions that predate the image.
 
 ## Submit a pull request
 
