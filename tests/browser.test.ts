@@ -33,3 +33,42 @@ test("startOffline", async () => {
 		assert.equal(await page.locator("a[download]:visible").count(), 0);
 	});
 });
+
+async function selectPhotos(page: Page) {
+	const pictures = await page.evaluate(() =>
+		[0.5, 1.5, 1.5].map((ratio, i) => {
+			const c = document.createElement("canvas");
+			c.width = ratio * 600;
+			c.height = 600;
+			const brush = c.getContext("2d");
+			if (!brush) throw Error("No canvas");
+			brush.fillStyle = ["red", "blue", "green"][i];
+			brush.fillRect(0, 0, c.width, c.height);
+			return c.toDataURL().split(",")[1];
+		}),
+	);
+	await page.locator("input[type=file]").setInputFiles(
+		pictures.map((s, i) => ({
+			name: `${i}.png`,
+			mimeType: "image/png",
+			buffer: Buffer.from(s, "base64"),
+		})),
+	);
+}
+test("previewSelection", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		await page
+			.locator("#preview")
+			.waitFor()
+			.catch(() => {});
+		assert.equal(await page.locator("#preview").isVisible(), true);
+		const size = await page
+			.locator("img#preview")
+			.evaluate((img: HTMLImageElement) => [
+				img.naturalWidth,
+				img.naturalHeight,
+			]);
+		assert.ok(size[0] > 0 && size[0] <= 1600 && size[1] <= 1600);
+	});
+});
