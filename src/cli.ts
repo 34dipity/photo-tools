@@ -77,6 +77,21 @@ function limit(input: string) {
 	throw Error("Use a positive byte limit such as 500KB or 2MiB.");
 }
 
+function ratio(input: string) {
+	const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(input);
+	const r = match ? Number(match[1]) / Number(match[2]) : 0;
+	if (!(r >= 0.01 && r <= 100))
+		throw Error("Choose an aspect ratio such as 16:9.");
+	return r;
+}
+
+function choice(name: string, input: string | undefined, choices: string[]) {
+	if (input === undefined) return choices[0];
+	if (!choices.includes(input))
+		throw Error(`Choose --${name} from ${choices.join(", ")}.`);
+	return input;
+}
+
 const text = { type: "string" } as const;
 
 try {
@@ -89,6 +104,15 @@ try {
 			"max-edge": text,
 			"max-bytes": text,
 			quality: text,
+			layout: { ...text, short: "l" },
+			gap: text,
+			border: text,
+			columns: text,
+			background: text,
+			aspect: text,
+			tile: text,
+			rotate: text,
+			crop: { type: "boolean" },
 		},
 	});
 	const output = v.output ?? "collage.jpg";
@@ -98,18 +122,28 @@ try {
 		throw Error("Choose a .jpg, .png or .webp file.");
 	const edge = integer(v["max-edge"], 8192);
 	if (!files.length) throw Error("Usage: photo-tools PHOTO...");
+	const layout = choice(
+		"layout",
+		v.layout ?? (v.crop || v.tile ? "grid" : undefined),
+		["auto", "row", "column", "grid", "rows", "left", "top"],
+	);
+	if (layout !== "grid" && (v.crop || v.tile))
+		throw Error("Use --layout grid with --crop or --tile.");
 	await save(files, output, {
-		layout: "auto",
+		layout,
+		columns: integer(v.columns, 2, 128),
+		aspect: v.aspect ? ratio(v.aspect) : 0,
+		cellRatio: ratio(v.tile ?? "1:1"),
 		width: Math.min(edge, integer(v["max-width"], v["max-edge"] ? edge : 1600)),
 		height: Math.min(
 			edge,
 			integer(v["max-height"], v["max-edge"] ? edge : 1600),
 		),
-		gap: 12,
-		border: 0,
-		paper: "white",
-		rotation: 0,
-		crop: false,
+		gap: integer(v.gap, 12, 512, 0),
+		border: integer(v.border, 0, 512, 0),
+		paper: choice("background", v.background, ["white", "black"]),
+		rotation: Number(choice("rotate", v.rotate, ["0", "90", "180", "270"])),
+		crop: !!v.crop,
 		bytes: limit(v["max-bytes"] ?? "1MB"),
 		quality: integer(v.quality, 90, 100),
 		format,

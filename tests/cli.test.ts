@@ -90,3 +90,42 @@ test("commandLimits", async () => {
 	const { width, height } = inspect(file);
 	assert.ok(width <= 423 && height <= 301);
 });
+
+test("commandLayout", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const run = (layout: string) =>
+		spawnSync(
+			process.execPath,
+			[
+				new URL("../src/cli.ts", import.meta.url).pathname,
+				"--layout",
+				layout,
+				"--gap",
+				"10",
+				"--border",
+				"5",
+				"--max-edge",
+				"640",
+				"--aspect",
+				"16:9",
+				"--background",
+				"black",
+				"--crop",
+				"--rotate",
+				"90",
+				"-o",
+				"blog.png",
+				image,
+				image,
+			],
+			{ cwd: dir, encoding: "utf8" },
+		);
+	const bad = run("missing");
+	assert.match(bad.stderr, /layout.*auto/);
+	const result = run("grid");
+	assert.equal(result.status, 0, result.stderr);
+	assert.match(result.stdout, /640x360/);
+	const { inspect } = await import("../src/magick.ts");
+	assert.deepEqual(inspect(join(dir, "blog.png")), { width: 640, height: 360 });
+});
