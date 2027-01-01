@@ -7,7 +7,7 @@
 		"lint": "biome check src tests",
 		"typecheck": "tsc --noEmit",
 		"test": "node --test tests/*.test.mjs tests/*.test.ts",
-		"check": "npm run lint && npm run typecheck && npm run build && npm test && npm audit"
+		"check": "npm run lint && npm run typecheck && npm run build && npm test && npm audit && gitleaks dir --no-banner --redact src && gitleaks dir --no-banner --redact tests"
 	},
 	"dependencies": {
 		"fflate": "0.8.4"
