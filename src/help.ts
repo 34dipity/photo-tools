@@ -9,6 +9,7 @@ Existing files stay intact.
   photo-tools --batch *.HEIC -o posts --format jpg --preset compact
 
 Layout
+  -i, --interactive    Preview layouts in the terminal before saving
   -l, --layout MODE    auto, row, column, rows, grid, left, top
       --columns N      Photos per row in grid or rows (default 2)
       --aspect W:H     Pad the canvas to a ratio such as 16:9 or 1:1

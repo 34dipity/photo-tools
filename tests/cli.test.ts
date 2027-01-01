@@ -172,3 +172,23 @@ test("showUsage", async () => {
 	assert.match(run.stdout, /--layout/);
 	assert.match(run.stdout, /--batch/);
 });
+
+test("interactiveChoice", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const run = (input: string) =>
+		spawnSync(process.execPath, [cli, "-i", image, image], {
+			input,
+			cwd: dir,
+			encoding: "utf8",
+		});
+	const canceled = run("row\nq\n");
+	assert.equal(canceled.status, 0, canceled.stderr);
+	assert.match(canceled.stdout, /row/);
+	const saved = run("column\ns\n");
+	assert.equal(saved.status, 0, saved.stderr);
+	const { inspect } = await import("../src/magick.ts");
+	const size = inspect(join(dir, "collage.jpg"));
+	assert.ok(size.height > size.width);
+});

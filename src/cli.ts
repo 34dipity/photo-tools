@@ -7,9 +7,15 @@ import { help } from "./help.ts";
 import { arrange, type Settings } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
 import { profiles } from "./profiles.ts";
+import { choose, layouts } from "./terminal.ts";
 
 type Options = Settings &
-	Style & { bytes: number; quality: number; format: string };
+	Style & {
+		bytes: number;
+		quality: number;
+		format: string;
+		interactive?: boolean;
+	};
 
 async function save(files: string[], output: string, options: Options) {
 	if (existsSync(output))
@@ -20,15 +26,19 @@ async function save(files: string[], output: string, options: Options) {
 			? { width: size.height, height: size.width }
 			: size;
 	});
-	const box = { ...options };
-	if (files.length === 1 && box.layout !== "grid") {
-		box.width = Math.min(box.width, sizes[0].width + 2 * box.border);
-		box.height = Math.min(box.height, sizes[0].height + 2 * box.border);
-	}
-	const plan = arrange(
-		sizes.map((s) => s.width / s.height),
-		box,
-	);
+	const preview = () => {
+		const box = { ...options };
+		if (files.length === 1 && box.layout !== "grid") {
+			box.width = Math.min(box.width, sizes[0].width + 2 * box.border);
+			box.height = Math.min(box.height, sizes[0].height + 2 * box.border);
+		}
+		return arrange(
+			sizes.map((s) => s.width / s.height),
+			box,
+		);
+	};
+	if (options.interactive && !(await choose(options, preview))) return;
+	const plan = preview();
 	const rgb = compose(files, plan, options);
 	const { format, quality, bytes } = options;
 	const result = await fit(
@@ -100,6 +110,7 @@ try {
 	const { values: v, positionals: files } = parseArgs({
 		allowPositionals: true,
 		options: {
+			interactive: { type: "boolean", short: "i" },
 			help: { type: "boolean", short: "h" },
 			output: { ...text, short: "o" },
 			"max-width": text,
@@ -144,11 +155,14 @@ try {
 	const layout = choice(
 		"layout",
 		v.layout ?? (v.crop || v.tile ? "grid" : undefined),
-		["auto", "row", "column", "grid", "rows", "left", "top"],
+		layouts,
 	);
 	if (layout !== "grid" && (v.crop || v.tile))
 		throw Error("Use --layout grid with --crop or --tile.");
+	if (v.batch && v.interactive)
+		throw Error("Use interactive mode for a single collage.");
 	const options = {
+		interactive: v.interactive,
 		layout,
 		columns: integer(v.columns, 2, 128),
 		aspect: v.aspect ? ratio(v.aspect) : 0,
