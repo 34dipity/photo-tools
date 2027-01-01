@@ -12,7 +12,7 @@ const picker = document.querySelector("input");
 if (!picker) throw new Error("Missing file input");
 for (const id of ["choose", "add"]) element(id).onclick = () => picker.click();
 
-type Photo = { name: string; image: HTMLImageElement };
+type Photo = { turns: number; name: string; image: HTMLImageElement };
 const photos: Photo[] = [];
 
 const form = document.forms[0];
@@ -71,12 +71,22 @@ function number(name: string) {
 }
 
 function paint(items: Photo[]) {
+	const sizes = items.map(({ image, turns }) => {
+		const { naturalWidth: w, naturalHeight: h } = image;
+		return turns % 2 ? { w: h, h: w } : { w, h };
+	});
+	const single = items.length === 1 && value("layout") !== "grid";
+	const cap = (axis: string, length: number) =>
+		single
+			? Math.min(number(axis), length + 2 * number("border"))
+			: number(axis);
+
 	const plan = arrange(
-		items.map(({ image }) => image.naturalWidth / image.naturalHeight),
+		sizes.map(({ w, h }) => w / h),
 		{
 			layout: value("layout"),
-			width: number("width"),
-			height: number("height"),
+			width: cap("width", sizes[0].w),
+			height: cap("height", sizes[0].h),
 			gap: number("gap"),
 			border: number("border"),
 			columns: number("columns"),
@@ -91,20 +101,21 @@ function paint(items: Photo[]) {
 	ctx.fillStyle = value("paper");
 	ctx.fillRect(0, 0, plan.width, plan.height);
 	plan.tiles.forEach(({ x, y, width, height }, i) => {
-		const { image } = items[i];
-		if (value("layout") !== "grid") {
-			ctx.drawImage(image, x, y, width, height);
-			return;
-		}
+		const { image, turns } = items[i];
+		const { w, h } = sizes[i];
 		const scale = value("fit") === "cover" ? Math.max : Math.min;
-		const k = scale(width / image.naturalWidth, height / image.naturalHeight);
-		const w = image.naturalWidth * k;
-		const h = image.naturalHeight * k;
+		const k = scale(width / w, height / h);
+		const grid = value("layout") === "grid";
+		const dw = grid ? w * k : width;
+		const dh = grid ? h * k : height;
 		ctx.save();
 		ctx.beginPath();
 		ctx.rect(x, y, width, height);
 		ctx.clip();
-		ctx.drawImage(image, x + (width - w) / 2, y + (height - h) / 2, w, h);
+		ctx.translate(x + width / 2, y + height / 2);
+		ctx.rotate((turns * Math.PI) / 2);
+		const [a, b] = turns % 2 ? [dh, dw] : [dw, dh];
+		ctx.drawImage(image, -a / 2, -b / 2, a, b);
 		ctx.restore();
 	});
 	return canvas;
@@ -280,7 +291,16 @@ function refresh(focus?: number) {
 			photos.splice(i, 1);
 			refresh(Math.min(i, photos.length - 1));
 		});
-		row.append(image, label, up, down, remove);
+		const rotate = action(
+			`Rotate ${name} clockwise`,
+			"M20 4v7h-7M19 9a8 8 0 1 0 0 7",
+			() => {
+				photo.turns = (photo.turns + 1) % 4;
+				image.dataset.turns = String(photo.turns);
+				render();
+			},
+		);
+		row.append(image, label, up, down, rotate, remove);
 		list.append(row);
 		if (focus === i)
 			(up.disabled ? (down.disabled ? remove : down) : up).focus();
@@ -297,7 +317,7 @@ async function add(files: File[]) {
 		image.src = URL.createObjectURL(file);
 		try {
 			await image.decode();
-			photos.push({ image, name: file.name });
+			photos.push({ turns: 0, image, name: file.name });
 		} catch {
 			URL.revokeObjectURL(image.src);
 			errors.textContent += `Cannot open ${file.name}. Try a JPEG or PNG file. `;

@@ -194,3 +194,22 @@ test("photoOrder", async () => {
 		assert.ok(await page.locator("#choose").isVisible());
 	});
 });
+
+test("rotatePhoto", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		await page.getByRole("button", { name: "Remove 2.png" }).click();
+		await page.getByRole("button", { name: "Remove 1.png" }).click();
+		const rotate = page.getByRole("button", { name: "Rotate 0.png" });
+		assert.equal(await rotate.count(), 1);
+		await rotate.click();
+		await page.locator("#download").waitFor();
+		const size = await page
+			.locator("#preview")
+			.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				return [img.naturalWidth, img.naturalHeight];
+			});
+		assert.deepEqual(size, [600, 300]);
+	});
+});
