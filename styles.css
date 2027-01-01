@@ -12,13 +12,13 @@ main > *, .fields > *, fieldset { min-width: 0; }
 h1, h2, legend, p { margin: 0; }
 h1 { font-size: clamp(1.8rem, 3.3vw, 3rem); letter-spacing: -.055em; line-height: 1.2; }
 h2, legend { font-size: 1.4rem; font-weight: 700; letter-spacing: -.035em; }
-button, a, input, select { min-height: 48px; min-width: 48px; font: inherit; line-height: 1.35; color: black; background: white; border: 1px solid; border-radius: .35rem; padding: .5rem .7rem; }
-button, a { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+button, a, input:not([type=radio]), select { min-height: 48px; min-width: 48px; font: inherit; line-height: 1.35; color: black; background: white; border: 1px solid; border-radius: .35rem; padding: .5rem .7rem; }
+button, a { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; font-weight: 600; text-decoration-line: none; cursor: pointer; }
 input, select { display: block; width: 100%; font-weight: 450; font-size: 1.125rem; margin-top: .25rem; }
 select { cursor: pointer; }
 input:invalid { border: 3px double; }
 button:disabled { cursor: default; border-style: dashed; }
-:is(button:enabled, a):hover { text-decoration: underline; outline: 1px solid black; }
+:is(button:enabled, a):hover { text-decoration-line: underline; outline: 1px solid black; }
 #download, #choose { border-color: black; background: black; color: white; padding: .7rem 1.35rem; }
 :focus-visible, .layouts label:has(:focus-visible) { outline: 3px solid black; outline-offset: 3px; }
 #stage { display: grid; place-items: center; margin: 1.4rem 0; min-height: 14rem; }
@@ -27,7 +27,7 @@ button:disabled { cursor: default; border-style: dashed; }
 .illustration { width: 7rem; height: auto; stroke-width: 2.5; }
 #empty h2 { font-size: 1.65rem; margin-top: .5rem; }
 #choose { margin-top: 1.35rem; }
-#preview { max-width: 100%; max-height: 60vh; outline: 1px solid; }
+#preview { max-width: 100%; max-height: 60vh; outline: 1px solid black; }
 #result { font-variant-numeric: tabular-nums; }
 #errors:not(:empty) { border-left: 4px solid; padding: .5rem 1rem; margin-bottom: 1rem; }
 fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
@@ -41,9 +41,11 @@ label svg { vertical-align: middle; margin-right: .4rem; width: 1.1rem; }
 .layouts { grid-template-columns: repeat(auto-fit,minmax(min(100%,5.3rem),1fr)); gap: .55rem; }
 .layouts label { position: relative; text-align: center; border: 1px solid black; border-radius: .35rem; padding: .45rem .1rem; line-height: 1.4; }
 .layouts svg { display: block; margin: 0 auto .2rem; }
-.layouts input { appearance: none; position: absolute; inset: 0; margin: 0; height: 100%; cursor: pointer; background: none; border: none; }
+.layouts input { appearance: none; position: absolute; inset: 0; margin: 0; height: 100%; cursor: pointer; border: none; }
 .layouts label:has(:checked) { background: black; color: white; }
-.layouts label:hover { text-decoration: underline; }
+.layouts label:hover { text-decoration-line: underline; }
+.hint { margin-bottom: 1rem; font-size: 1rem; }
+.photo small:not(:empty) { display: block; font-variant-numeric: tabular-nums; }
 #photos { margin-top: 1.5rem; }
 #photos .bar { margin-bottom: .7rem; }
 .photo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .65rem 0; border-top: 1px solid; }
