@@ -28,29 +28,34 @@ function rows(groups: number[][], settings: Settings): Plan {
 	);
 	const tiles: Tile[] = [];
 	let top = border;
+	let y = border;
 	for (const [i, group] of groups.entries()) {
 		const scale = (inner - spaces[i]) / totals[i];
-		const y = Math.round(top);
+		top += scale;
+		const bottom = Math.round(top);
+		let x = border;
 		let left = border;
 		for (const ratio of group) {
-			const x = Math.round(left);
 			left += ratio * scale;
+			const right = Math.round(left);
 			const tile = {
 				x,
 				y,
-				width: Math.round(left) - x,
-				height: Math.round(top + scale) - y,
+				width: right - x,
+				height: bottom - y,
 			};
 			if (tile.width < 1 || tile.height < 1)
 				throw new RangeError("Reduce spacing or increase the dimensions.");
 			tiles.push(tile);
+			x = right + gap;
 			left += gap;
 		}
-		top += scale + gap;
+		y = bottom + gap;
+		top += gap;
 	}
 	return {
 		width: inner + 2 * border,
-		height: Math.round(top) - gap + border,
+		height: y - gap + border,
 		tiles,
 	};
 }

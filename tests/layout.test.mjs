@@ -155,3 +155,28 @@ test("balanceWideCover", async () => {
 		1,
 	);
 });
+
+test("roundedEdges", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const limits = {
+		layout: "column",
+		width: 379,
+		height: 1600,
+		gap: 12,
+		border: 0,
+	};
+	const plan = arrange([2, 1.5, 0.75], limits);
+	const last = plan.tiles[2];
+	assert.equal(last.y + last.height, plan.height);
+	for (const width of [379, 387, 391, 405]) {
+		for (const border of [0, 1, 3]) {
+			const p = arrange([2, 1.5, 0.75, 2], { ...limits, width, border });
+			let bottom = border;
+			for (const tile of p.tiles) {
+				assert.equal(tile.y, bottom);
+				bottom = tile.y + tile.height + limits.gap;
+			}
+			assert.equal(bottom - limits.gap + border, p.height);
+		}
+	}
+});
