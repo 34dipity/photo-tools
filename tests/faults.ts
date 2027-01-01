@@ -159,4 +159,11 @@ export const faults = [
 		"Math.max(1, Math.round((spec.width",
 		"Math.max(0, Math.round((spec.width",
 	],
+	[
+		"cli",
+		"cli/interruptedExport",
+		"writeFileSync(file, bytes",
+		"writeFileSync(output, bytes",
+	],
+	["cli", "cli/exclusiveCopy", "constants.COPYFILE_EXCL", "0"],
 ] as const;

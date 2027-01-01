@@ -532,3 +532,43 @@ syncBuiltinESMExports();
 	assert.equal(readFileSync(join(dir, "post.jpg"), "utf8"), "concurrent");
 	assert.deepEqual(readFileSync(image), input);
 });
+
+test("exclusiveCopy", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const { readFileSync, readdirSync } = await import("node:fs");
+	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const setup = `
+import fs from "node:fs";
+import {syncBuiltinESMExports} from "node:module";
+fs.linkSync=(_source,output)=>{
+if(output==="busy.jpg")fs.writeFileSync(output,"concurrent",{flag:"wx"});
+throw Object.assign(Error("No hard links"),{code:"ENOTSUP"});
+};
+syncBuiltinESMExports();
+`;
+	const run = (target: string) =>
+		spawnSync(
+			process.execPath,
+			[
+				"--import",
+				`data:text/javascript,${encodeURIComponent(setup)}`,
+				cli,
+				image,
+				"-o",
+				target,
+			],
+			{ cwd: dir, encoding: "utf8" },
+		);
+	const result = run("post.jpg");
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(readFileSync(join(dir, "post.jpg")).readUInt16BE(), 65496);
+	const collision = run("busy.jpg");
+	assert.equal(collision.status, 1);
+	assert.equal(readFileSync(join(dir, "busy.jpg"), "utf8"), "concurrent");
+	assert.deepEqual(readdirSync(dir).sort(), [
+		"busy.jpg",
+		"portrait photo.tiff",
+		"post.jpg",
+	]);
+});
