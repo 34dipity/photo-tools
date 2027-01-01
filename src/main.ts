@@ -1,6 +1,7 @@
 import { zipSync } from "fflate";
 import { encodeCanvas, fit } from "./encoding.ts";
 import { arrange } from "./layout.ts";
+import { profiles } from "./profiles.ts";
 
 function element(id: string) {
 	const node = document.getElementById(id);
@@ -26,12 +27,7 @@ function set(name: string, v: string) {
 	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
 		field.value = v;
 }
-const profiles = new Map([
-	["blog", [1600, 1000, 90]],
-	["compact", [960, 250, 82]],
-	["wide", [2400, 2000, 92]],
-	["social", [2048, 1000, 85]],
-]);
+
 form.oninput = (event) => {
 	const field = event.target;
 	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {

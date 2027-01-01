@@ -129,3 +129,32 @@ test("commandLayout", async () => {
 	const { inspect } = await import("../src/magick.ts");
 	assert.deepEqual(inspect(join(dir, "blog.png")), { width: 640, height: 360 });
 });
+
+test("individualFiles", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const { copyFileSync, readdirSync } = await import("node:fs");
+	const second = join(dir, "photo two.tif");
+	copyFileSync(image, second);
+	const args = [
+		new URL("../src/cli.ts", import.meta.url).pathname,
+		"--batch",
+		"-o",
+		"posts",
+		"--format",
+		"png",
+		"--preset",
+		"compact",
+		image,
+		second,
+	];
+	const run = () =>
+		spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" });
+	const result = run();
+	assert.equal(result.status, 0, result.stderr);
+	assert.deepEqual(readdirSync(join(dir, "posts")).sort(), [
+		"photo two.png",
+		"portrait photo.png",
+	]);
+	assert.match(run().stderr, /exists/);
+});

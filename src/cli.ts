@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, writeFileSync } from "node:fs";
-import { extname } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit } from "./encoding.ts";
 import { arrange, type Settings } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
+import { profiles } from "./profiles.ts";
 
 type Options = Settings &
 	Style & { bytes: number; quality: number; format: string };
@@ -104,6 +105,9 @@ try {
 			"max-edge": text,
 			"max-bytes": text,
 			quality: text,
+			batch: { type: "boolean", short: "b" },
+			preset: text,
+			format: text,
 			layout: { ...text, short: "l" },
 			gap: text,
 			border: text,
@@ -115,9 +119,18 @@ try {
 			crop: { type: "boolean" },
 		},
 	});
-	const output = v.output ?? "collage.jpg";
-	const ext = extname(output).toLowerCase().slice(1);
+	const selected = profiles.get(v.preset ?? "blog");
+	if (!selected)
+		throw Error("Choose a preset: blog, compact, wide, or social.");
+	const [side, kb, q] = selected;
+	const output =
+		v.output ?? (v.batch ? "exports" : `collage.${v.format ?? "jpg"}`);
+	const ext = v.batch
+		? (v.format ?? "jpg")
+		: extname(output).toLowerCase().slice(1);
 	const format = ext === "jpg" ? "jpeg" : ext;
+	if (v.format && format !== (v.format === "jpg" ? "jpeg" : v.format))
+		throw Error("Match the output extension to --format.");
 	if (!["jpeg", "png", "webp"].includes(format))
 		throw Error("Choose a .jpg, .png or .webp file.");
 	const edge = integer(v["max-edge"], 8192);
@@ -129,25 +142,41 @@ try {
 	);
 	if (layout !== "grid" && (v.crop || v.tile))
 		throw Error("Use --layout grid with --crop or --tile.");
-	await save(files, output, {
+	const options = {
 		layout,
 		columns: integer(v.columns, 2, 128),
 		aspect: v.aspect ? ratio(v.aspect) : 0,
 		cellRatio: ratio(v.tile ?? "1:1"),
-		width: Math.min(edge, integer(v["max-width"], v["max-edge"] ? edge : 1600)),
+		width: Math.min(edge, integer(v["max-width"], v["max-edge"] ? edge : side)),
 		height: Math.min(
 			edge,
-			integer(v["max-height"], v["max-edge"] ? edge : 1600),
+			integer(v["max-height"], v["max-edge"] ? edge : side),
 		),
 		gap: integer(v.gap, 12, 512, 0),
 		border: integer(v.border, 0, 512, 0),
 		paper: choice("background", v.background, ["white", "black"]),
 		rotation: Number(choice("rotate", v.rotate, ["0", "90", "180", "270"])),
 		crop: !!v.crop,
-		bytes: limit(v["max-bytes"] ?? "1MB"),
-		quality: integer(v.quality, 90, 100),
+		bytes: limit(v["max-bytes"] ?? `${kb}KB`),
+		quality: integer(v.quality, q, 100),
 		format,
-	});
+	};
+	if (v.batch) {
+		const targets = files.map((file) =>
+			join(output, `${parse(file).name}.${ext}`),
+		);
+		if (
+			new Set(targets.map((t) => t.normalize().toLowerCase())).size !==
+			targets.length
+		)
+			throw Error("Choose photos with distinct names for batch export.");
+		const existing = targets.find((file) => existsSync(file));
+		if (existing)
+			throw Error(`${existing} exists. Choose a different output directory.`);
+		mkdirSync(output, { recursive: true });
+		for (const [i, file] of files.entries())
+			await save([file], targets[i], options);
+	} else await save(files, output, options);
 } catch (error) {
 	console.error(error instanceof Error ? error.message : String(error));
 	process.exitCode = 1;
