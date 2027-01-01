@@ -487,3 +487,38 @@ test("editorColumns", async () => {
 		assert.ok(Math.abs(ratio - 0.75) < 0.02);
 	});
 });
+
+test("stableWorkspace", async () => {
+	await visit(async (page) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		const top = async () => Math.round((await link.boundingBox())?.y ?? 0);
+		const first = await top();
+		assert.ok(first > 0 && first < 840);
+		for (const name of ["Row", "Stack", "Lead left", "Lead top"]) {
+			await page.getByText(name, { exact: true }).click();
+			await link.waitFor();
+			assert.equal(await top(), first, name);
+		}
+		for (const width of [800, 390, 320]) {
+			await page.setViewportSize({ width, height: 780 });
+			const locations = await page.evaluate(() =>
+				["#stage", "#download", "#options", "#photos"].map(
+					(id) => document.querySelector(id)?.getBoundingClientRect().y ?? 0,
+				),
+			);
+			assert.deepEqual(
+				locations,
+				[...locations].sort((a, b) => a - b),
+			);
+			const tiles = await page
+				.locator(".layouts label")
+				.evaluateAll((nodes) =>
+					nodes.map((n) => n.getBoundingClientRect().top),
+				);
+			assert.ok([2, 4].includes(new Set(tiles).size));
+		}
+	});
+});
