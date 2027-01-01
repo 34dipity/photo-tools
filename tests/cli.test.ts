@@ -266,3 +266,16 @@ test("padSinglePhoto", async () => {
 	const { inspect } = await import("../src/magick.ts");
 	assert.deepEqual(inspect(output), { width: 200, height: 200 });
 });
+
+test("scriptedPreview", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const run = spawnSync(
+		new URL("../photo-tools", import.meta.url).pathname,
+		["-i", image],
+		{ input: "q\n", cwd: dir, encoding: "utf8" },
+	);
+	assert.equal(run.status, 0, run.stderr);
+	assert.doesNotMatch(run.stdout, /Enter a layout/);
+	assert.match(run.stdout, /portrait photo.tiff/);
+});

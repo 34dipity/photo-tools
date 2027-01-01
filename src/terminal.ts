@@ -55,6 +55,7 @@ export async function choose(
 		console.log(
 			`\n${settings.layout}  ${p.width}x${p.height} px before compression\n${sketch(p)}`,
 		);
+		if (!process.stdin.isTTY) return;
 		console.log(`Layout: ${layouts.join(" / ")}`);
 		console.log(
 			"Examples: swap 1 2 / size 500KB / edge 1600 / gap 8 / border 20",
