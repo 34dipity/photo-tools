@@ -5,7 +5,7 @@ The command line uses Node.js and ImageMagick 7.
 It runs directly from the checkout without a browser or a package install.
 Use absolute paths to photos in other directories.
 
-```sh
+```nu
 mise x -- ./photo-tools --help
 mise x -- ./photo-tools portrait.heic wide.jpg slope.png -o post.webp --max-width 1280 --max-bytes 500KB
 ```
@@ -14,26 +14,63 @@ Automatic layout compares rows and columns while keeping the photos in input ord
 It favors large photos of similar area and keeps the full image visible.
 To compare layouts in the terminal, use the interactive mode.
 
-```sh
+```nu
 mise x -- ./photo-tools -i portrait.heic wide.jpg slope.png -o cover.jpg --aspect 16:9
 ```
 
-The numbered sketch shows placement before compression.
+The numbered sketch shows placement and spacing before compression.
 Enter `left` to feature the first photo on the left or `top` to give it the first row.
-Try `swap 1 2`, `edge 1280`, `size 500KB`, `border 24`, or `gap 8`.
+Try `swap 1 2`, `edge 1280`, or `size 500KB`.
+Enter `spacing gallery` to frame the composition or `background black` to switch the paper color.
+Use `columns 3` to fix the grid width in tiles or `columns auto` to let the grid adapt.
+Try `radius 16` and `keyline 1` to change the photo edges.
 Enter `s` to save or `q` to leave without writing a file.
 
 ## Choose a layout
 
 Use `row` for a horizontal strip, `column` for a vertical strip, or `rows` for a fixed number of photos per row.
+The lead layouts put the first photo at the top or on the left.
+They compare arrangements for the remaining photos so a large set can occupy more than one row or column.
+
 A grid uses equal tiles.
-By default it fits the full photo inside each tile.
+It chooses the column count to fit the available width and height.
+Use `--columns 3` for three columns.
+The last row stays centered.
+The grid sorts the aspect ratios to find the middle value for the default tile shape.
+For an even count, it takes the geometric mean of the two middle values.
+A mix of portrait and landscape photos uses square tiles.
+Use `--tile 4:5` for portrait tiles.
+The grid normally fits the full photo inside each tile.
 Add `--crop` to fill each tile from the center.
 The canvas ratio controls the whole frame, while the tile ratio applies to individual photos.
 
-```sh
+```nu
 mise x -- ./photo-tools --layout grid --columns 2 --tile 4:5 --crop --background black --gap 8 --border 16 *.jpg -o grid.webp
 ```
+
+## Style the frame
+
+```nu
+mise x -- ./photo-tools --spacing gallery --radius 12 --keyline 1 portrait.jpg landscape.jpg detail.jpg -o story.webp
+mise x -- ./photo-tools -i --layout left --background black --spacing tight *.jpg -o feature.jpg
+```
+
+The default `--spacing auto` scales the margins and gaps with the composition.
+It keeps a single photo unframed, including each file in a batch.
+A grid of four square photos at 1600 × 1600 pixels has 12 pixels between tiles and a 16-pixel border.
+
+Use `tight` for narrow gaps or `gallery` for a wider mat around a collage or a single photo.
+Use `flush` to remove both gaps and borders.
+A fixed canvas shape or a tile that contains the full photo can still leave space around the image.
+The automatic styles reduce spacing for small tiles.
+
+Set `--gap` or `--border` to switch to custom spacing.
+Custom spacing starts with a 12-pixel gap and no border.
+Use only pixel values when setting custom spacing.
+
+The corner radius and keyline start at zero.
+The keyline runs inside each visible photo and contrasts with the background.
+Small photos limit the radius to half the shorter edge and the line to a quarter of that edge.
 
 ## Set upload limits
 
@@ -58,7 +95,7 @@ If no attempt fits, the export stops.
 
 ## Process individual photos
 
-```sh
+```nu
 mise x -- ./photo-tools --batch --preset compact --format jpg -o posts *.heic
 ```
 
@@ -80,10 +117,15 @@ Input support depends on the installed ImageMagick codecs.
 Run the build once and open [the local editor](../index.html).
 Select photos or drop them onto the page.
 The browser uses its own image codecs and shows the encoded result.
+Choose Flush, Tight, Balanced, or Gallery to compare spacing.
+Balanced matches `--spacing auto`.
+Editing Gap or Border switches to custom spacing.
+Use Order to move, rotate, or remove photos.
+Select Back to preview to return to the result.
 Batch mode previews the first photo and packages the individual files in a ZIP archive.
 The size limit applies to each photo.
 
-```sh
+```nu
 mise x -- npm ci
 mise x -- npm run build
 ```
@@ -116,6 +158,10 @@ A passing test, timeout, build error, or missing test fails the run.
 
 The command follows the [Command Line Interface Guidelines for help](https://clig.dev/#help).
 It prints examples with `--help` and reserves prompts for [interactive terminals](https://clig.dev/#interactivity).
+
+The editor keeps the preview area stable when the layout changes.
+The [spacing buttons](https://www.w3.org/WAI/ARIA/apg/patterns/button/) keep their labels and expose the active choice through `aria-pressed`.
+The project uses 48-pixel controls to exceed the [24-pixel baseline](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
 
 The editor follows the [single-column layout guidance](https://design-system.service.gov.uk/styles/layout/) on small screens.
 It uses [headings](https://www.w3.org/WAI/tutorials/page-structure/headings/) for tasks and [fieldsets](https://www.w3.org/WAI/tutorials/forms/grouping/) for layout and export options.
