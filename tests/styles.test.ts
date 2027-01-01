@@ -114,3 +114,31 @@ test("monochromeControls", async () => {
 		await browser.close();
 	}
 });
+
+test("spacingSwatches", async () => {
+	const browser = await chromium.launch();
+	try {
+		const page = await browser.newPage({ offline: true });
+		await page.goto(new URL("../index.html", import.meta.url).href);
+		const choices = page.locator(".frames button");
+		assert.equal(await choices.count(), 4);
+		const areas = await choices.locator("path").evaluateAll((paths) =>
+			paths.map((p) => {
+				const box = (p as SVGPathElement).getBBox();
+				return box.width * box.height;
+			}),
+		);
+		assert.ok(areas.every((area, i) => !i || area < areas[i - 1]));
+		await choices.last().focus();
+		await page.keyboard.press("Space");
+		const selected = page.locator('.frames [aria-pressed="true"]');
+		assert.equal(await selected.textContent(), "Gallery");
+		assert.ok(
+			await selected.evaluate((button) =>
+				getComputedStyle(button, "::after").content.includes("✓"),
+			),
+		);
+	} finally {
+		await browser.close();
+	}
+});
