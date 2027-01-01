@@ -65,3 +65,26 @@ test("mutationInventory", async () => {
 			.sort(),
 	);
 });
+
+test("mutationCoverage", async () => {
+	const { faults } = await import("./faults.ts");
+	for (const module of [
+		"layout",
+		"encoding",
+		"cli",
+		"terminal",
+		"magick",
+		"main",
+	]) {
+		const targets = faults.filter((f) => f[0] === module);
+		assert.ok(targets.length >= 3, module);
+	}
+	const families = new Set(faults.map((f) => f[1].split("/")[0]));
+	assert.deepEqual([...families].sort(), [
+		"browser",
+		"cli",
+		"contracts",
+		"encoding",
+		"layout",
+	]);
+});
