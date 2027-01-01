@@ -422,3 +422,47 @@ test("rejectBrokenArguments", async () => {
 		assert.deepEqual(readdirSync(dir), ["portrait photo.tiff"]);
 	}
 });
+
+test("batchPreflight", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const {
+		copyFileSync,
+		mkdirSync,
+		existsSync,
+		writeFileSync,
+		readFileSync,
+		readdirSync,
+	} = await import("node:fs");
+	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const output = join(dir, "output");
+	const run = (other: string) =>
+		spawnSync(cmd, ["--batch", image, other, "-o", output], {
+			cwd: dir,
+			encoding: "utf8",
+		});
+	const same = join(dir, "PORTRAIT PHOTO.tif");
+	copyFileSync(image, same);
+	const duplicate = run(same);
+	assert.match(duplicate.stderr, /distinct/);
+	assert.equal(duplicate.status, 1);
+	assert.ok(!existsSync(output));
+	const later = join(dir, "later.tif");
+	copyFileSync(image, later);
+	mkdirSync(output);
+	const protectedFile = join(output, "later.jpg");
+	writeFileSync(protectedFile, "original");
+	const collision = run(later);
+	assert.equal(collision.status, 1);
+	assert.deepEqual(readdirSync(output), ["later.jpg"]);
+	assert.equal(readFileSync(protectedFile, "utf8"), "original");
+	const bad = join(dir, "broken.jpg");
+	writeFileSync(bad, "incomplete");
+	const failed = run(bad);
+	assert.equal(failed.status, 1);
+	assert.deepEqual(readdirSync(output).sort(), [
+		"later.jpg",
+		"portrait photo.jpg",
+	]);
+	assert.deepEqual(readFileSync(image), readFileSync(same));
+});

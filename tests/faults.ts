@@ -127,4 +127,12 @@ export const faults = [
 	],
 	["main", "browser/batchFiles", '"photos.zip"', '"export.zip"'],
 	["main", "browser/savePreview", '? "jpg" : format', '? "jpeg" : format'],
+	["cli", "cli/batchPreflight", "normalize().toLowerCase()", "normalize()"],
+	[
+		"cli",
+		"cli/batchPreflight",
+		"if (existing)",
+		"if (existing && existing.length < 1)",
+	],
+	["cli", "cli/rejectBrokenArguments", "!/^\\d+$/.test(input) ||", ""],
 ] as const;
