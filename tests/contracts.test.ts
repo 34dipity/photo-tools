@@ -60,3 +60,39 @@ test("finiteGrid", () => {
 	}
 	assert.equal(checked, 9000);
 });
+
+test("allQualityThresholds", async () => {
+	const { fit } = await import("../src/encoding.ts");
+	const images = Array.from(
+		{ length: 101 },
+		(_, size) => new Blob([new Uint8Array(size)]),
+	);
+	for (let quality = 1; quality <= 100; quality++) {
+		for (let bytes = 1; bytes <= 100; bytes++) {
+			const offered = new Set<number>();
+			const result = await fit(
+				{ width: 1, height: 1, bytes, quality },
+				async (w, h, q) => {
+					assert.equal(w * h, 1);
+					assert.ok(
+						q !== undefined && q >= Math.min(48, quality) && q <= quality,
+					);
+					assert.ok(!offered.has(q));
+					offered.add(q);
+					return images[q];
+				},
+			).catch((error) => {
+				if (error instanceof RangeError) return null;
+				throw error;
+			});
+			const expected = Math.min(quality, bytes);
+			if (expected < Math.min(48, quality)) {
+				assert.equal(result, null);
+				assert.equal(offered.size, quality - Math.min(48, quality) + 1);
+			} else {
+				assert.equal(result?.quality, expected);
+				assert.equal(result?.blob, images[expected]);
+			}
+		}
+	}
+});
