@@ -15,7 +15,43 @@ type Photo = { name: string; image: HTMLImageElement };
 const photos: Photo[] = [];
 
 const form = document.forms[0];
-form.oninput = () => render();
+for (const select of form.querySelectorAll("select")) {
+	const label = select.labels[0];
+	const name = select.previousSibling?.textContent?.trim();
+	if (label && name) select.setAttribute("aria-label", name);
+}
+function set(name: string, v: string) {
+	const field = form.elements.namedItem(name);
+	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
+		field.value = v;
+}
+const profiles = new Map([
+	["blog", [1600, 1000, 90]],
+	["compact", [960, 250, 82]],
+	["wide", [2400, 2000, 92]],
+	["social", [2048, 1000, 85]],
+]);
+form.oninput = (event) => {
+	const field = event.target;
+	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+		if (field.name === "preset") {
+			const profile = profiles.get(field.value);
+			if (profile) {
+				const [side, kb, q] = profile;
+				set("width", String(side));
+				set("height", String(side));
+				set("unit", "1000");
+				set("limit", String(kb));
+				set("quality", String(q));
+				set("format", "jpeg");
+			}
+		} else if (
+			field.closest("fieldset") === form.querySelector("fieldset:last-of-type")
+		)
+			set("preset", "custom");
+	}
+	render();
+};
 form.onsubmit = (event) => event.preventDefault();
 form.onreset = () => setTimeout(render, 0);
 
@@ -54,7 +90,21 @@ function paint() {
 	ctx.fillStyle = value("paper");
 	ctx.fillRect(0, 0, plan.width, plan.height);
 	plan.tiles.forEach(({ x, y, width, height }, i) => {
-		ctx.drawImage(photos[i].image, x, y, width, height);
+		const { image } = photos[i];
+		if (value("layout") !== "grid") {
+			ctx.drawImage(image, x, y, width, height);
+			return;
+		}
+		const scale = value("fit") === "cover" ? Math.max : Math.min;
+		const k = scale(width / image.naturalWidth, height / image.naturalHeight);
+		const w = image.naturalWidth * k;
+		const h = image.naturalHeight * k;
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(x, y, width, height);
+		ctx.clip();
+		ctx.drawImage(image, x + (width - w) / 2, y + (height - h) / 2, w, h);
+		ctx.restore();
 	});
 	return canvas;
 }
@@ -62,6 +112,18 @@ function paint() {
 let revision = 0;
 async function render() {
 	const current = ++revision;
+	const layout = value("layout");
+	for (const [name, visible] of Object.entries({
+		columns: layout === "grid" || layout === "rows",
+		gap: layout !== "batch",
+		ratio: layout === "grid",
+		fit: layout === "grid",
+		quality: value("format") !== "png",
+	})) {
+		element(`${name}Field`).hidden = !visible;
+		const field = form.elements.namedItem(name);
+		if (field instanceof HTMLInputElement) field.disabled = !visible;
+	}
 	const preview = element("preview");
 	const download = element("download");
 	if (

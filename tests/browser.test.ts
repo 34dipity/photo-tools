@@ -128,3 +128,29 @@ test("respectSettings", async () => {
 		assert.equal(await link.getAttribute("download"), "collage.jpg");
 	});
 });
+
+test("gridFit", async () => {
+	await visit(async (page) => {
+		await page.getByLabel("Preset").selectOption("compact");
+		assert.equal(await page.getByLabel("Max width").inputValue(), "960");
+		await page.getByText("Grid", { exact: true }).click();
+		await page.getByLabel("Columns").fill("2");
+		await selectPhotos(page);
+		const pixel = async () => {
+			await page.locator("#download").waitFor();
+			return await page
+				.locator("#preview")
+				.evaluate(async (img: HTMLImageElement) => {
+					await img.decode();
+					const c = document.createElement("canvas");
+					const ctx = c.getContext("2d");
+					if (!ctx) throw Error("No canvas");
+					ctx.drawImage(img, 0, 0);
+					return ctx.getImageData(10, 10, 1, 1).data[1];
+				});
+		};
+		assert.ok((await pixel()) > 240);
+		await page.getByLabel("Fit", { exact: true }).selectOption("cover");
+		assert.ok((await pixel()) < 10);
+	});
+});
