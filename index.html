@@ -11,14 +11,17 @@
 <body>
   <header>
     <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h8v16H2zM14 4h8v6h-8zM14 14h8v6h-8z"/></svg>Photo Tools</strong>
-    <span>Photos stay on your device.</span>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Photos stay on your device</span>
   </header>
   <main>
     <section id="workspace" aria-labelledby="task">
       <div class="bar">
         <h1 id="task">Arrange photos</h1>
         <input type="file" accept="image/*" multiple hidden aria-label="Photos">
-        <button id="add" hidden type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>Add photos</button>
+        <div class="actions">
+          <a id="order" href="#photos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v18m-4-4 4 4 4-4M17 21V3m4 4-4-4-4 4"/></svg>Order</a>
+          <button id="add" hidden type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>Add photos</button>
+        </div>
       </div>
       <noscript>Enable JavaScript to combine photos locally.</noscript>
       <div id="stage">
@@ -40,13 +43,12 @@
         <output id="result" aria-live="polite"></output>
         <a id="download" hidden download><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 17v4h18v-4"/></svg>Download</a>
       </div>
-      <div id="photos"></div>
     </section>
     <form id="options" autocomplete="off">
       <fieldset>
         <legend>Layout</legend>
         <div class="layouts">
-          <label><input type="radio" name="layout" value="auto" checked><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 3h10v18H2z M16 3h14v7H16z M16 14h14v7H16z"/></svg>Auto</label>
+          <label><input type="radio" name="layout" value="auto" checked><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M1 2h8v8H1z M12 2h19v8H12z M1 13h18v9H1z M22 13h9v9h-9z"/></svg>Auto</label>
           <label><input type="radio" name="layout" value="row"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 6h7v12H2z M13 6h6v12h-6z M23 6h7v12h-7z"/></svg>Row</label>
           <label><input type="radio" name="layout" value="column"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M5 2h22v8H5z M5 14h22v8H5z"/></svg>Stack</label>
           <label><input type="radio" name="layout" value="grid"><svg aria-hidden="true" viewBox="0 0 32 24"><path d="M2 3h12v7H2z M18 3h12v7H18z M2 14h12v7H2z M18 14h12v7H18z"/></svg>Grid</label>
@@ -108,8 +110,9 @@
       </fieldset>
       <p class="hint">The file size limit applies to each image.
         To meet the limit, Photo Tools may lower quality or shrink the whole frame.</p>
-      <button type="reset" id="reset">Reset settings</button>
+      <button type="reset" id="reset"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg>Reset settings</button>
     </form>
+    <div id="photos" tabindex="-1"></div>
   </main>
 </body>
 </html>
