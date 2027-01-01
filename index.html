@@ -66,6 +66,13 @@
           </select></label>
           <label id="gapField"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v16M21 4v16M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></svg>Gap (px)<input name="gap" type="number" value="12" min="0" max="512" required></label>
           <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 2h20v20H2zM7 7h10v10H7z"/></svg>Border (px)<input name="border" type="number" value="0" min="0" max="512" required></label>
+          <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM6 11V9h3m6 6h3v-2"/></svg>Canvas shape<select name="aspect">
+            <option value="0">Automatic</option><option value="1">Square</option>
+            <option value="1.91">1.91:1</option><option value="1.7777777777777777">16:9</option>
+            <option value="1.5">3:2</option><option value="1.3333333333333333">4:3</option>
+            <option value="0.8">4:5</option><option value="0.6666666666666666">2:3</option>
+            <option value="0.5625">9:16</option>
+          </select></label>
           <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 21 21 3"/></svg>Background<select name="paper"><option>White</option><option>Black</option></select></label>
         </div>
       </fieldset>
@@ -87,6 +94,8 @@
           <label id="qualityField"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20v-4h3v4zM11 20V10h3v10zM19 20V4h3v16z"/></svg>Quality (%)<input name="quality" type="number" value="90" min="1" max="100" required></label>
         </div>
       </fieldset>
+      <p class="hint">The file size limit applies to each image.
+        To meet the limit, Photo Tools may lower quality or shrink the whole frame.</p>
       <button type="reset" id="reset">Reset settings</button>
     </form>
   </main>
