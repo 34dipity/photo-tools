@@ -522,3 +522,41 @@ test("stableWorkspace", async () => {
 		}
 	});
 });
+
+test("previewEdges", async () => {
+	await visit(async (page) => {
+		const radius = page.getByLabel("Corner radius");
+		assert.equal(await radius.count(), 1);
+		await page.getByLabel("Format").selectOption("png");
+		await radius.fill("24");
+		await page.getByLabel("Keyline").fill("2");
+		await page.getByLabel("Background").selectOption("Black");
+		await selectPhotos(page);
+		for (const i of [2, 1])
+			await page.getByRole("button", { name: `Remove ${i}.png` }).click();
+		await page.locator("#download").waitFor();
+		const pixels = await page
+			.locator("#preview")
+			.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				const c = document.createElement("canvas");
+				const ctx = c.getContext("2d");
+				if (!ctx) throw Error("Canvas unavailable");
+				ctx.drawImage(img, 0, 0);
+				return [
+					[0, 0],
+					[100, 0],
+					[100, 1],
+					[100, 2],
+				].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data]);
+			});
+		assert.deepEqual(pixels, [
+			[0, 0, 0, 255],
+			[255, 255, 255, 255],
+			[255, 255, 255, 255],
+			[255, 0, 0, 255],
+		]);
+		await radius.fill("513");
+		assert.ok(await page.locator("#download").isHidden());
+	});
+});

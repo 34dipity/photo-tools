@@ -1,6 +1,6 @@
 import { zipSync } from "fflate";
 import { encodeCanvas, fit, limit } from "./encoding.ts";
-import { arrangePhotos } from "./layout.ts";
+import { arrangePhotos, finishPhotos } from "./layout.ts";
 import { profiles } from "./profiles.ts";
 
 function element(id: string) {
@@ -145,6 +145,19 @@ function paint(items: Photo[]) {
 		ctx.drawImage(image, -a / 2, -b / 2, a, b);
 		ctx.restore();
 	});
+	const radius = number("radius"),
+		keyline = number("keyline");
+	if (radius || keyline) {
+		const pixels = ctx.getImageData(0, 0, plan.width, plan.height);
+		finishPhotos(pixels.data, plan, sizes, {
+			radius,
+			keyline,
+			paper: value("paper"),
+			layout: value("layout"),
+			crop: value("fit") === "cover",
+		});
+		ctx.putImageData(pixels, 0, 0);
+	}
 	return canvas;
 }
 
