@@ -28,9 +28,22 @@ function set(name: string, v: string) {
 		field.value = v;
 }
 
+let spacing = "auto";
+const frames = form.querySelectorAll<HTMLButtonElement>(".frames button");
+for (const button of frames)
+	button.onclick = () => {
+		spacing = spacing === button.value ? "custom" : button.value;
+		if (spacing !== "custom") {
+			set("gap", "0");
+			set("border", "0");
+		}
+		render();
+	};
+
 form.oninput = (event) => {
 	const field = event.target;
 	if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+		if (field.name === "gap" || field.name === "border") spacing = "custom";
 		if (field.name === "preset") {
 			const profile = profiles.get(field.value);
 			if (profile) {
@@ -51,6 +64,7 @@ form.oninput = (event) => {
 };
 form.onsubmit = (event) => event.preventDefault();
 form.onreset = () => {
+	spacing = "auto";
 	invalidate();
 	setTimeout(render, 0);
 };
@@ -79,6 +93,7 @@ function paint(items: Photo[]) {
 	});
 	const plan = arrangePhotos(sizes, {
 		layout: value("layout"),
+		spacing,
 		width: number("width"),
 		height: number("height"),
 		gap: number("gap"),
@@ -87,6 +102,10 @@ function paint(items: Photo[]) {
 		cellRatio: number("ratio"),
 		aspect: number("aspect"),
 	});
+	if (spacing !== "custom" && items[0] === photos[0]) {
+		set("gap", String(plan.gap));
+		set("border", String(plan.border));
+	}
 	const canvas = document.createElement("canvas");
 	canvas.width = plan.width;
 	canvas.height = plan.height;
@@ -138,6 +157,9 @@ function invalidate() {
 function render() {
 	const { preview, download, current } = invalidate();
 	const layout = value("layout");
+	for (const button of frames)
+		button.setAttribute("aria-pressed", String(button.value === spacing));
+	element("manual").hidden = spacing !== "custom";
 	for (const [name, visible] of Object.entries({
 		columns: layout === "grid" || layout === "rows",
 		gap: layout !== "batch",

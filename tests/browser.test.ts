@@ -413,3 +413,41 @@ test("resetInvalidatesPreview", async () => {
 		assert.ok(width <= 480);
 	});
 });
+
+test("frameControls", async () => {
+	await visit(async (page) => {
+		const gallery = page.getByRole("button", { name: "Gallery", exact: true });
+		assert.equal(await gallery.count(), 1);
+		await page.getByText("Grid", { exact: true }).click();
+		await page.getByLabel("Max width").fill("800");
+		await page.getByLabel("Max height").fill("800");
+		await selectPhotos(page);
+		const save = page.locator("#download");
+		const border = page.getByLabel("Border (px)");
+		const gap = page.getByLabel("Gap (px)");
+		await save.waitFor();
+		assert.equal(await border.inputValue(), "8");
+		await gallery.click();
+		await save.waitFor();
+		assert.equal(await gap.inputValue(), "12");
+		assert.equal(await border.inputValue(), "32");
+		assert.equal(await gallery.getAttribute("aria-pressed"), "true");
+		await gap.fill("7");
+		await save.waitFor();
+		assert.equal(await gallery.getAttribute("aria-pressed"), "false");
+		assert.equal(await border.inputValue(), "32");
+		await border.fill("");
+		await page.getByRole("button", { name: "Flush" }).click();
+		await save.waitFor();
+		assert.equal(await gap.inputValue(), "0");
+		assert.equal(await border.inputValue(), "0");
+		await page.getByRole("button", { name: "Reset settings" }).click();
+		await save.waitFor();
+		assert.equal(
+			await page
+				.getByRole("button", { name: "Balanced" })
+				.getAttribute("aria-pressed"),
+			"true",
+		);
+	});
+});
