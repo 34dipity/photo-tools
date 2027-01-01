@@ -36,7 +36,12 @@ export function inspect(file: string): Size {
 		: { width, height };
 }
 
-export type Style = { paper: string; crop: boolean; rotation: number };
+export type Style = {
+	layout?: string;
+	paper: string;
+	crop: boolean;
+	rotation: number;
+};
 export function geometry(size: Size) {
 	return `${size.width}x${size.height}`;
 }
@@ -60,7 +65,7 @@ export function compose(files: string[], plan: Plan, style: Style) {
 			"-rotate",
 			String(rotation),
 			"-resize",
-			crop ? `${size}^` : size,
+			style.layout === "grid" ? (crop ? `${size}^` : size) : `${size}!`,
 			"-gravity",
 			"center",
 			"-background",

@@ -345,3 +345,32 @@ test("cmykColor", async () => {
 		`Expected orange, got ${[r, g, b]}`,
 	);
 });
+
+test("seamlessStrip", async () => {
+	const { dir } = fixture();
+	const files = ["red", "blue"].map((color) => {
+		const path = join(dir, `${color}.png`);
+		execFileSync("magick", ["-size", "150x100", `xc:${color}`, path]);
+		return path;
+	});
+	const out = join(dir, "pair.png");
+	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
+		...files,
+		"-l",
+		"row",
+		"--gap",
+		"0",
+		"--max-width",
+		"199",
+		"-o",
+		out,
+	]);
+	const rgb = execFileSync("magick", [out, "-depth", "8", "rgb:-"]);
+	assert.equal(rgb.length, 199 * 66 * 3);
+	for (let i = 0; i < rgb.length; i += 3) {
+		const red = (i / 3) % 199 < 100;
+		assert.equal(rgb[i + 1], 0, `Unexpected background at pixel ${i / 3}`);
+		assert.equal(rgb[i], red ? 255 : 0);
+		assert.equal(rgb[i + 2], red ? 0 : 255);
+	}
+});
