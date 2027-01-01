@@ -50,7 +50,10 @@ form.oninput = (event) => {
 	render();
 };
 form.onsubmit = (event) => event.preventDefault();
-form.onreset = () => setTimeout(render, 0);
+form.onreset = () => {
+	invalidate();
+	setTimeout(render, 0);
+};
 
 function value(name: string) {
 	const field = form.elements.namedItem(name);
@@ -114,8 +117,26 @@ function paint(items: Photo[]) {
 
 let revision = 0;
 let pending: File[] | undefined;
-async function render() {
-	const current = ++revision;
+let queue = Promise.resolve();
+function invalidate() {
+	const preview = element("preview");
+	const download = element("download");
+	if (
+		!(
+			preview instanceof HTMLImageElement &&
+			download instanceof HTMLAnchorElement
+		)
+	)
+		throw Error("Missing export controls.");
+	URL.revokeObjectURL(download.href);
+	URL.revokeObjectURL(preview.src);
+	download.removeAttribute("href");
+	preview.removeAttribute("src");
+	download.hidden = preview.hidden = true;
+	return { preview, download, current: ++revision };
+}
+function render() {
+	const { preview, download, current } = invalidate();
 	const layout = value("layout");
 	for (const [name, visible] of Object.entries({
 		columns: layout === "grid" || layout === "rows",
@@ -128,22 +149,9 @@ async function render() {
 		const field = form.elements.namedItem(name);
 		if (field instanceof HTMLInputElement) field.disabled = !visible;
 	}
-	const preview = element("preview");
-	const download = element("download");
-	if (
-		!(
-			preview instanceof HTMLImageElement &&
-			download instanceof HTMLAnchorElement
-		)
-	)
-		return;
 	const status = element("result");
 	for (const output of document.querySelectorAll(".photo small"))
 		output.textContent = "";
-	URL.revokeObjectURL(download.href);
-	URL.revokeObjectURL(preview.src);
-	download.removeAttribute("href");
-	download.hidden = preview.hidden = true;
 	element("empty").hidden = !!photos.length;
 	element("add").hidden = !photos.length;
 	if (pending) {
@@ -155,6 +163,19 @@ async function render() {
 		return;
 	}
 	status.textContent = "Preparing preview…";
+	queue = queue.then(() => update());
+	async function update() {
+		if (current !== revision) return;
+		await prepare(current, layout, preview, download, status);
+	}
+}
+async function prepare(
+	current: number,
+	layout: string,
+	preview: HTMLImageElement,
+	download: HTMLAnchorElement,
+	status: HTMLElement,
+) {
 	try {
 		if (!form.checkValidity()) {
 			const invalid = form.querySelector("input:invalid");

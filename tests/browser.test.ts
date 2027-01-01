@@ -355,3 +355,61 @@ test("ignoreHiddenFields", async () => {
 		assert.equal(await link.getAttribute("download"), "photos.zip");
 	});
 });
+
+test("resetInvalidatesPreview", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		await page.getByLabel("Format").selectOption("png");
+		await link.waitFor();
+		const stale = await page.evaluate(() => {
+			const form = document.forms[0];
+			HTMLFormElement.prototype.reset.call(form);
+			return document.querySelector("#download")?.hasAttribute("href");
+		});
+		assert.equal(stale, false);
+		await link.waitFor();
+		assert.equal(await link.getAttribute("download"), "collage.jpg");
+		const peak = await page.evaluate(async () => {
+			const original = HTMLCanvasElement.prototype.toBlob;
+			let active = 0,
+				highest = 0;
+			HTMLCanvasElement.prototype.toBlob = function (cb, type, q) {
+				highest = Math.max(highest, ++active);
+				original.call(
+					this,
+					(blob) => {
+						--active;
+						cb(blob);
+					},
+					type,
+					q,
+				);
+			};
+			const field = document.querySelector<HTMLInputElement>("[name=width]");
+			if (!field) throw Error("Missing width");
+			for (const w of [800, 900, 600, 480]) {
+				field.value = String(w);
+				field.dispatchEvent(new Event("input", { bubbles: true }));
+				await new Promise((resolve) => setTimeout(resolve, 0));
+			}
+			for (
+				let i = 0;
+				i < 200 && !document.querySelector("#download[href]");
+				i++
+			)
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			return highest;
+		});
+		assert.equal(peak, 1);
+		await link.waitFor();
+		const width = await page
+			.locator("#preview")
+			.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				return img.naturalWidth;
+			});
+		assert.ok(width <= 480);
+	});
+});
