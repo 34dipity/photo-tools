@@ -345,3 +345,62 @@ function spacePhotos(sizes: Size[], settings: Settings, mode: string) {
 	}
 	return plain;
 }
+
+export type Finish = {
+	radius: number;
+	keyline: number;
+	paper: string;
+	layout?: string;
+	crop: boolean;
+};
+
+function photoBounds(tile: Tile, size: Size, style: Finish) {
+	if (style.layout !== "grid" || style.crop) return tile;
+	const k = Math.min(tile.width / size.width, tile.height / size.height);
+	const width = Math.max(1, Math.round(size.width * k));
+	const height = Math.max(1, Math.round(size.height * k));
+	return {
+		width,
+		height,
+		x: tile.x + Math.floor((tile.width - width) / 2),
+		y: tile.y + Math.floor((tile.height - height) / 2),
+	};
+}
+
+export function finishPhotos(
+	pixels: Uint8Array | Uint8ClampedArray,
+	plan: Plan,
+	sizes: Size[],
+	style: Finish,
+) {
+	if (!style.radius && !style.keyline) return;
+	const paper = style.paper.toLowerCase() === "black" ? 0 : 255;
+	const ink = 255 - paper;
+	const channels = pixels.length / (plan.width * plan.height);
+	const coverage = (d: number) => Math.min(1, Math.max(0, d + 0.5));
+	for (const [i, tile] of plan.tiles.entries()) {
+		const { width, height, x, y } = photoBounds(tile, sizes[i], style);
+		const shortest = Math.min(width, height);
+		const radius = Math.min(style.radius, shortest / 2);
+		const stroke = Math.min(style.keyline, Math.floor(shortest / 4));
+		const reach = Math.ceil(Math.max(radius, stroke));
+		for (let row = 0; row < height; row++) {
+			const dy = Math.min(row, height - row - 1) + 0.5;
+			const count = dy >= reach ? Math.min(width, 2 * reach) : width;
+			for (let j = 0; j < count; j++) {
+				const col = j < reach ? j : j + width - count;
+				const dx = Math.min(col, width - col - 1) + 0.5;
+				const distance =
+					dx < radius && dy < radius
+						? radius - Math.hypot(radius - dx, radius - dy)
+						: Math.min(dx, dy);
+				const outer = coverage(distance);
+				const inside = coverage(distance - stroke);
+				const paint = paper * (1 - outer) + ink * (outer - inside);
+				const start = ((y + row) * plan.width + x + col) * channels;
+				for (let c = start; c < start + 3; c++)
+					pixels[c] = Math.round(pixels[c] * inside + paint);
+			}
+		}
+	}
+}

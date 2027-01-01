@@ -121,3 +121,44 @@ test("shrinkProgress", async () => {
 		}
 	}
 });
+
+test("photoEdges", async () => {
+	const module = await import("../src/layout.ts");
+	assert.equal(typeof module.finishPhotos, "function");
+	const data = new Uint8Array(60 * 40 * 3).fill(100);
+	const plan = {
+		width: 60,
+		height: 40,
+		tiles: [{ x: 10, y: 0, width: 40, height: 40 }],
+	};
+	const sizes = [{ width: 2, height: 1 }];
+	const style = {
+		paper: "white",
+		radius: 8,
+		keyline: 2,
+		layout: "grid",
+		crop: false,
+	};
+	const pixel = (x: number, y: number) => data[3 * (60 * y + x)];
+	module.finishPhotos(data, plan, sizes, style);
+	assert.equal(pixel(10, 10), 255);
+	assert.equal(pixel(10, 9), 100);
+	assert.equal(pixel(30, 10), 0);
+	assert.equal(pixel(30, 11), 0);
+	assert.equal(pixel(30, 12), 100);
+	assert.equal(pixel(30, 20), 100);
+	for (let y = 0; y < 40; y++)
+		for (let x = 0; x < 60; x++) {
+			assert.equal(pixel(x, y), pixel(59 - x, 39 - y));
+		}
+	data.fill(100);
+	module.finishPhotos(data, plan, sizes, {
+		...style,
+		crop: true,
+		paper: "black",
+	});
+	assert.equal(pixel(10, 0), 0);
+	assert.equal(pixel(30, 0), 255);
+	assert.equal(pixel(30, 3), 100);
+	assert.ok(data.some((c) => c > 100 && c < 255));
+});
