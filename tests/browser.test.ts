@@ -560,3 +560,35 @@ test("previewEdges", async () => {
 		assert.ok(await page.locator("#download").isHidden());
 	});
 });
+
+test("mobileNavigation", async () => {
+	await visit(async (page) => {
+		await page.setViewportSize({ width: 320, height: 780 });
+		if (process.env.CAPTURE)
+			await page.screenshot({ path: `${process.env.CAPTURE}/start.png` });
+		await selectPhotos(page);
+		await page.locator("#download").waitFor();
+		const stage = await page.locator("#stage").boundingBox();
+		assert.ok(stage && stage.height <= 320 && stage.height >= 220);
+		await page.locator("#order").press("Enter");
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			"photos",
+		);
+		const back = page.getByRole("link", { name: "Back to preview" });
+		assert.equal(await back.count(), 1);
+		await back.press("Enter");
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			"workspace",
+		);
+		assert.ok(await page.locator("#preview").isVisible());
+		await page.getByRole("button", { name: "Clear photos" }).click();
+		assert.ok(await back.isHidden());
+		assert.ok(await page.locator("#order").isHidden());
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			"choose",
+		);
+	});
+});
