@@ -192,3 +192,31 @@ test("interactiveChoice", async () => {
 	const size = inspect(join(dir, "collage.jpg"));
 	assert.ok(size.height > size.width);
 });
+
+test("launchFromPhotoFolder", async () => {
+	const { dir } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const file = join(dir, "busy landscape.png");
+	execFileSync("magick", [
+		"-seed",
+		"27",
+		"-size",
+		"840x560",
+		"plasma:fractal",
+		file,
+	]);
+	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const result = spawnSync(
+		command,
+		[file, "-o", "post.jpg", "--max-bytes", "7KB", "--max-edge", "720"],
+		{ cwd: dir, encoding: "utf8" },
+	);
+	assert.equal(result.status, 0, result.stderr ?? String(result.error));
+	const { statSync } = await import("node:fs");
+	const output = join(dir, "post.jpg");
+	assert.ok(statSync(output).size <= 7000);
+	const { inspect } = await import("../src/magick.ts");
+	const size = inspect(output);
+	assert.ok(size.width <= 720 && size.height <= 480);
+	assert.ok(size.width >= 150);
+});
