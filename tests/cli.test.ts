@@ -55,3 +55,38 @@ test("defaultCommand", async () => {
 	assert.notEqual(collision.status, 0);
 	assert.match(collision.stderr, /exists/);
 });
+
+test("commandLimits", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	const run = (size: string) =>
+		spawnSync(
+			process.execPath,
+			[
+				cli,
+				image,
+				image,
+				"-o",
+				"page.webp",
+				"--max-width",
+				"423",
+				"--max-height",
+				"301",
+				"--max-bytes",
+				size,
+			],
+			{ cwd: dir, encoding: "utf8" },
+		);
+	const tiny = run("1");
+	assert.notEqual(tiny.status, 0);
+	assert.match(tiny.stderr, /limit/);
+	const result = run("2KiB");
+	assert.equal(result.status, 0, result.stderr);
+	const { statSync } = await import("node:fs");
+	const file = join(dir, "page.webp");
+	assert.ok(statSync(file).size <= 2048);
+	const { inspect } = await import("../src/magick.ts");
+	const { width, height } = inspect(file);
+	assert.ok(width <= 423 && height <= 301);
+});
