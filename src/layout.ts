@@ -251,7 +251,9 @@ function pack(ratios: number[], settings: Settings): Plan {
 		for (const groups of candidates(values)) {
 			try {
 				const plan = rows(groups, limits);
-				const value = sum(plan.tiles.map((t) => Math.log(t.width * t.height)));
+				const value =
+					plan.tiles.length /
+					sum(plan.tiles.map((t) => 1 / (t.width * t.height)));
 				if (value > score) {
 					score = value;
 					best = flip ? transpose(plan) : plan;

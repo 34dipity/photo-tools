@@ -385,3 +385,38 @@ test("evenGutters", async () => {
 		assert.ok(Math.abs(p.border - side * 0.01) < 2);
 	}
 });
+
+test("portraitTriptych", async () => {
+	const { arrangePhotos } = await import("../src/layout.ts");
+	for (const edge of [640, 960, 1600, 2048]) {
+		for (const tall of [true, false]) {
+			const photos = [
+				[2, 3],
+				[3, 2],
+				[3, 2],
+			].map(([w, h]) => ({ width: tall ? w : h, height: tall ? h : w }));
+			const p = arrangePhotos(photos, {
+				width: edge,
+				height: edge,
+				gap: 12,
+				border: 0,
+				layout: "auto",
+				spacing: "auto",
+			});
+			const [first, ...rest] = p.tiles;
+			const areas = p.tiles.map((t) => t.width * t.height);
+			assert.ok(
+				Math.max(...areas) / Math.min(...areas) < 2,
+				`Tile areas ${areas}`,
+			);
+			assert.ok(
+				rest.every((t) =>
+					tall
+						? t.x >= first.x + first.width + p.gap
+						: t.y >= first.y + first.height + p.gap,
+				),
+			);
+			assert.ok(p.width * p.height > edge * edge * 0.64);
+		}
+	}
+});
