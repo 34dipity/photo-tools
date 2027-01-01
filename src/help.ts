@@ -11,12 +11,13 @@ Existing files stay intact.
 Layout
   -i, --interactive    Preview layouts in the terminal before saving
   -l, --layout MODE    auto, row, column, rows, grid, left, top
-      --columns N      Photos per row in grid or rows (default 2)
+      --columns N      Grid columns (automatic) or photos per row (2)
       --aspect W:H     Pad the canvas to a ratio such as 16:9 or 1:1
-      --tile W:H       Grid tile ratio (default 1:1)
+      --tile W:H       Grid tile ratio (default based on photos)
       --crop           Center crop to fill grid tiles
-      --gap PX         Space between photos (default 12)
-      --border PX      Outer margin (default 0)
+      --spacing MODE   auto, tight, gallery, flush, custom
+      --gap PX         Custom gap between photos (default 12)
+      --border PX      Custom outer margin (default 0)
       --background C   white or black
       --rotate DEG     Clockwise rotation after orientation (0, 90, 180, 270)
 

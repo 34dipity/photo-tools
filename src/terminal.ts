@@ -108,9 +108,10 @@ export async function choose(
 					Number.isInteger(n) &&
 					n >= 0 &&
 					n <= 512
-				)
+				) {
+					settings.spacing = "custom";
 					settings[command] = n;
-				else if (command === "swap" && files[i] && files[j]) {
+				} else if (command === "swap" && files[i] && files[j]) {
 					swap();
 					swapped = true;
 				} else throw Error("Choose a listed command and check the values.");

@@ -572,3 +572,62 @@ syncBuiltinESMExports();
 		"post.jpg",
 	]);
 });
+
+test("printSpacing", async () => {
+	const { dir } = fixture();
+	const command = new URL("../photo-tools", import.meta.url).pathname;
+	const source = join(dir, "square.png");
+	execFileSync("magick", ["-size", "200x200", "xc:red", source]);
+	for (const [args, border, gap] of [
+		[[], 8, 6],
+		[["--spacing", "tight"], 4, 3],
+		[["--spacing", "gallery"], 32, 12],
+		[["--spacing", "flush"], 0, 0],
+		[["--gap", "10", "--border", "7"], 7, 10],
+	] as const) {
+		const out = join(dir, `grid-${border}.png`);
+		execFileSync(command, [
+			source,
+			source,
+			source,
+			source,
+			"--layout",
+			"grid",
+			"--max-edge",
+			"800",
+			"--background",
+			"black",
+			...args,
+			"-o",
+			out,
+		]);
+		const pixels = execFileSync("magick", [
+			out,
+			"-crop",
+			"800x1+0+150",
+			"-depth",
+			"8",
+			"rgb:-",
+		]);
+		let red = 0;
+		for (let x = 0; x < pixels.length; x += 3) if (pixels[x] > 240) red++;
+		assert.equal(pixels.findIndex((c) => c > 240) / 3, border);
+		assert.equal(red, pixels.length / 3 - 2 * border - gap);
+	}
+	const out = join(dir, "six.png");
+	execFileSync(command, [
+		...Array(6).fill(source),
+		"-l",
+		"grid",
+		"--max-width",
+		"800",
+		"--max-height",
+		"450",
+		"--spacing",
+		"flush",
+		"-o",
+		out,
+	]);
+	const { inspect } = await import("../src/magick.ts");
+	assert.deepEqual(inspect(out), { width: 675, height: 450 });
+});

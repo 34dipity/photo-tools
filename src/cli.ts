@@ -12,7 +12,7 @@ import { dirname, extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit, limit } from "./encoding.ts";
 import { help } from "./help.ts";
-import { arrangePhotos, type Settings } from "./layout.ts";
+import { arrangePhotos, type Settings, spacingModes } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
 import { profiles } from "./profiles.ts";
 import { choose, layouts } from "./terminal.ts";
@@ -128,6 +128,7 @@ try {
 			format: text,
 			layout: { ...text, short: "l" },
 			gap: text,
+			spacing: text,
 			border: text,
 			columns: text,
 			background: text,
@@ -169,12 +170,21 @@ try {
 		throw Error("Use --layout grid with --crop or --tile.");
 	if (v.batch && v.interactive)
 		throw Error("Use interactive mode for a single collage.");
+	const pixels = v.gap !== undefined || v.border !== undefined;
+	const spacing = choice(
+		"spacing",
+		v.spacing ?? (pixels ? "custom" : undefined),
+		spacingModes,
+	);
+	if (pixels && spacing !== "custom")
+		throw Error("Use either --spacing or pixel values for --gap and --border.");
 	const options = {
+		spacing,
 		interactive: v.interactive,
 		layout,
-		columns: integer(v.columns, 2, 128),
+		columns: v.columns === undefined ? undefined : integer(v.columns, 2, 128),
 		aspect: v.aspect !== undefined ? ratio(v.aspect) : 0,
-		cellRatio: ratio(v.tile ?? "1:1"),
+		cellRatio: v.tile === undefined ? undefined : ratio(v.tile),
 		width: Math.min(edge, integer(v["max-width"], v["max-edge"] ? edge : side)),
 		height: Math.min(
 			edge,
