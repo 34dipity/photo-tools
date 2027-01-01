@@ -1,4 +1,4 @@
-import type { Size } from "./layout.ts";
+import { checkCanvas, type Size } from "./layout.ts";
 
 const units: Record<string, number> = {
 	b: 1,
@@ -36,8 +36,21 @@ type Encode = (
 	quality?: number,
 ) => Promise<Blob>;
 
-export async function fit(spec: Limits, encode: Encode) {
+export async function fit(spec: Limits, encoder: Encode) {
 	const { quality, bytes } = spec;
+	checkCanvas(spec);
+	if (!Number.isSafeInteger(bytes) || bytes < 1)
+		throw new RangeError("Use a positive byte limit.");
+	if (
+		quality !== undefined &&
+		(!Number.isInteger(quality) || quality < 1 || quality > 100)
+	)
+		throw new RangeError("Choose an integer quality from 1 to 100.");
+	const encode: Encode = async (w, h, q) => {
+		const blob = await encoder(w, h, q);
+		if (!blob.size) throw Error("The encoder returned an empty image.");
+		return blob;
+	};
 	const longest = Math.max(spec.width, spec.height);
 	let side = longest;
 	let retriedNearLimit = false;

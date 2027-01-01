@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import type { Plan, Size } from "./layout.ts";
+import { checkCanvas, type Plan, type Size } from "./layout.ts";
 
 export function magick(args: string[], input?: Buffer) {
 	return execFileSync("magick", args, {
@@ -48,8 +48,7 @@ export function geometry(size: Size) {
 
 export function compose(files: string[], plan: Plan, style: Style) {
 	const { paper, crop, rotation } = style;
-	if (plan.width * plan.height > 32000000)
-		throw Error("Reduce the output to 32 megapixels or less.");
+	checkCanvas(plan);
 	const profile = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";
 	const color = existsSync(profile) ? ["-profile", profile] : [];
 	const args = ["-size", geometry(plan), `xc:${paper}`, "+size"];

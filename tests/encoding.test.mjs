@@ -34,3 +34,41 @@ test("nonMonotoneSizes", async () => {
 	assert.equal(result.quality, 60);
 	assert.equal(result.blob.size, 286);
 });
+
+test("validateEncoderBoundary", async () => {
+	const { fit } = await import("../src/encoding.ts");
+	const spec = { width: 800, height: 500, quality: 92, bytes: 4096 };
+	let calls = 0;
+	const valid = async () => {
+		calls++;
+		return new Blob(["ok"]);
+	};
+	for (const bad of [
+		{ width: 0 },
+		{ width: 8193 },
+		{ height: -1 },
+		{ height: 500.1 },
+		{ height: 8192, width: 8192 },
+		{ bytes: 0 },
+		{ bytes: 1.5 },
+		{ bytes: NaN },
+		{ bytes: Infinity },
+		{ quality: 0 },
+		{ quality: 101 },
+		{ quality: 90.5 },
+	]) {
+		await assert.rejects(fit({ ...spec, ...bad }, valid), RangeError);
+	}
+	assert.equal(calls, 0);
+	await assert.rejects(
+		fit(spec, async () => new Blob()),
+		/empty/i,
+	);
+	const error = new Error("Interrupted");
+	await assert.rejects(
+		fit(spec, async () => {
+			throw error;
+		}),
+		(e) => e === error,
+	);
+});

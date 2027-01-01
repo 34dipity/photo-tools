@@ -230,6 +230,13 @@ function pack(ratios: number[], settings: Settings): Plan {
 	return best;
 }
 
+export function checkCanvas({ width, height }: Size) {
+	if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 8192))
+		throw new RangeError("Choose dimensions from 1 to 8192 pixels.");
+	if (width * height > 32000000)
+		throw new RangeError("Reduce the output to 32 megapixels or less.");
+}
+
 export function arrangePhotos(sizes: Size[], settings: Settings): Plan {
 	const box = { ...settings };
 	if (sizes.length === 1 && box.layout !== "grid") {
@@ -243,7 +250,6 @@ export function arrangePhotos(sizes: Size[], settings: Settings): Plan {
 		sizes.map((s) => s.width / s.height),
 		box,
 	);
-	if (plan.width * plan.height > 32000000)
-		throw new RangeError("Reduce the output to 32 megapixels or less.");
+	checkCanvas(plan);
 	return plan;
 }
