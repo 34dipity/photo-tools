@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit } from "./encoding.ts";
+import { help } from "./help.ts";
 import { arrange, type Settings } from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
 import { profiles } from "./profiles.ts";
@@ -99,6 +100,7 @@ try {
 	const { values: v, positionals: files } = parseArgs({
 		allowPositionals: true,
 		options: {
+			help: { type: "boolean", short: "h" },
 			output: { ...text, short: "o" },
 			"max-width": text,
 			"max-height": text,
@@ -119,6 +121,10 @@ try {
 			crop: { type: "boolean" },
 		},
 	});
+	if (v.help || process.argv.length === 2) {
+		console.log(help);
+		process.exit(0);
+	}
 	const selected = profiles.get(v.preset ?? "blog");
 	if (!selected)
 		throw Error("Choose a preset: blog, compact, wide, or social.");

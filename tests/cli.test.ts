@@ -158,3 +158,17 @@ test("individualFiles", async () => {
 	]);
 	assert.match(run().stderr, /exists/);
 });
+
+test("showUsage", async () => {
+	const { spawnSync } = await import("node:child_process");
+	const { dir } = fixture();
+	const run = spawnSync(
+		process.execPath,
+		[new URL("../src/cli.ts", import.meta.url).pathname, "--help"],
+		{ cwd: dir, encoding: "utf8" },
+	);
+	assert.equal(run.status, 0, run.stderr);
+	assert.match(run.stdout, /--max-bytes/);
+	assert.match(run.stdout, /--layout/);
+	assert.match(run.stdout, /--batch/);
+});
