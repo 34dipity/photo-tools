@@ -1,6 +1,14 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { extname, join, parse } from "node:path";
+import {
+	constants,
+	copyFileSync,
+	existsSync,
+	linkSync,
+	mkdirSync,
+	mkdtempDisposableSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit, limit } from "./encoding.ts";
 import { help } from "./help.ts";
@@ -16,6 +24,29 @@ type Options = Settings &
 		format: string;
 		interactive?: boolean;
 	};
+
+function writeExport(output: string, bytes: Uint8Array) {
+	const staging = mkdtempDisposableSync(join(dirname(output), ".photo-tools-"));
+	try {
+		const file = join(staging.path, "image");
+		writeFileSync(file, bytes, { flag: "wx" });
+		try {
+			linkSync(file, output);
+		} catch (error) {
+			const code = (error as NodeJS.ErrnoException).code;
+			if (
+				code !== "ENOTSUP" &&
+				code !== "EOPNOTSUPP" &&
+				code !== "EPERM" &&
+				code !== "ENOSYS"
+			)
+				throw error;
+			copyFileSync(file, output, constants.COPYFILE_EXCL);
+		}
+	} finally {
+		staging.remove();
+	}
+}
 
 async function save(files: string[], output: string, options: Options) {
 	if (existsSync(output))
@@ -46,9 +77,7 @@ async function save(files: string[], output: string, options: Options) {
 			return new Blob([new Uint8Array(encoded)]);
 		},
 	);
-	writeFileSync(output, new Uint8Array(await result.blob.arrayBuffer()), {
-		flag: "wx",
-	});
+	writeExport(output, new Uint8Array(await result.blob.arrayBuffer()));
 	console.log(`${output}  ${geometry(result)} px  ${result.blob.size} bytes`);
 }
 

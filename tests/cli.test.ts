@@ -484,3 +484,51 @@ test("interactiveRollback", async () => {
 	assert.match(beforeSave, /row\s+200x51 px/);
 	assert.match(run.stdout, /collage.jpg\s+200x51 px/);
 });
+
+test("interruptedExport", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const { readFileSync, readdirSync } = await import("node:fs");
+	const input = readFileSync(image);
+	const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+	function simulate(mode: "partial" | "collision") {
+		const setup = `
+import fs from "node:fs";
+import {syncBuiltinESMExports} from "node:module";
+const write=fs.writeFileSync;
+fs.writeFileSync=(file,bytes,options)=>{
+if ("${mode}"==="partial") {
+write(file,bytes.subarray(0,8),options);
+throw Error("Interrupted after eight bytes");
+}
+write("post.jpg","concurrent",{flag:"wx"});
+return write(file,bytes,options);
+};
+syncBuiltinESMExports();
+`;
+		return spawnSync(
+			process.execPath,
+			[
+				"--import",
+				`data:text/javascript,${encodeURIComponent(setup)}`,
+				cli,
+				image,
+				"-o",
+				"post.jpg",
+			],
+			{ cwd: dir, encoding: "utf8" },
+		);
+	}
+	const partial = simulate("partial");
+	assert.match(partial.stderr, /Interrupted after eight bytes/);
+	assert.equal(partial.status, 1);
+	assert.deepEqual(readdirSync(dir), ["portrait photo.tiff"]);
+	const collision = simulate("collision");
+	assert.equal(collision.status, 1);
+	assert.deepEqual(readdirSync(dir).sort(), [
+		"portrait photo.tiff",
+		"post.jpg",
+	]);
+	assert.equal(readFileSync(join(dir, "post.jpg"), "utf8"), "concurrent");
+	assert.deepEqual(readFileSync(image), input);
+});
