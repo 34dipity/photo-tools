@@ -96,3 +96,28 @@ test("allQualityThresholds", async () => {
 		}
 	}
 });
+
+test("shrinkProgress", async () => {
+	const { fit } = await import("../src/encoding.ts");
+	const tooBig = new Blob(["xx"]);
+	const small = new Blob(["x"]);
+	for (let length = 1; length <= 8192; length++) {
+		for (const [width, height] of [
+			[length, 1],
+			[1, length],
+		]) {
+			let previous = length + 1;
+			const result = await fit({ width, height, bytes: 1 }, async (w, h, q) => {
+				assert.equal(q, undefined);
+				assert.ok(Number.isInteger(w) && w > 0 && w <= width);
+				assert.ok(Number.isInteger(h) && h > 0 && h <= height);
+				const side = Math.max(w, h);
+				assert.ok(side < previous);
+				previous = side;
+				return side === 1 ? small : tooBig;
+			});
+			assert.equal(result.blob, small);
+			assert.deepEqual([result.width, result.height], [1, 1]);
+		}
+	}
+});

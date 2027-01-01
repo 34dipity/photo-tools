@@ -147,4 +147,16 @@ export const faults = [
 		"parts.length !== count",
 		"parts.length < count",
 	],
+	[
+		"encoding",
+		"contracts/shrinkProgress",
+		"Math.max(1, Math.round((spec.height",
+		"Math.max(0, Math.round((spec.height",
+	],
+	[
+		"encoding",
+		"contracts/shrinkProgress",
+		"Math.max(1, Math.round((spec.width",
+		"Math.max(0, Math.round((spec.width",
+	],
 ] as const;
