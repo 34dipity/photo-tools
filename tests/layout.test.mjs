@@ -133,3 +133,25 @@ test("pixelBounds", async () => {
 		}
 	}
 });
+
+test("balanceWideCover", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const plan = arrange([0.5, 1.5, 1.5], {
+		layout: "auto",
+		width: 1600,
+		height: 1600,
+		aspect: 16 / 9,
+		gap: 12,
+		border: 0,
+	});
+	const areas = plan.tiles.map((tile) => tile.width * tile.height);
+	assert.ok(
+		Math.max(...areas) <= 2 * Math.min(...areas),
+		`Cover tile areas: ${areas}`,
+	);
+	assert.equal(
+		arrange([1], { layout: "auto", width: 1, height: 1, gap: 0, border: 0 })
+			.tiles.length,
+		1,
+	);
+});

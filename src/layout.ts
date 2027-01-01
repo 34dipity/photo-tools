@@ -197,7 +197,7 @@ function pack(ratios: number[], settings: Settings): Plan {
 			settings,
 		);
 	let best: Plan | undefined;
-	let score = 0;
+	let score = -Infinity;
 	for (const flip of [false, true]) {
 		const limits = flip
 			? { ...settings, width: settings.height, height: settings.width }
@@ -206,7 +206,7 @@ function pack(ratios: number[], settings: Settings): Plan {
 		for (const groups of candidates(values)) {
 			try {
 				const plan = rows(groups, limits);
-				const value = sum(plan.tiles.map((t) => Math.sqrt(t.width * t.height)));
+				const value = sum(plan.tiles.map((t) => Math.log(t.width * t.height)));
 				if (value > score) {
 					score = value;
 					best = flip ? transpose(plan) : plan;
