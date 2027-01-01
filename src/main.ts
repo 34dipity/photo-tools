@@ -217,6 +217,78 @@ async function render() {
 	}
 }
 
+function action(title: string, path: string, run: () => void) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.title = title;
+	button.setAttribute("aria-label", title);
+	const ns = "http://www.w3.org/2000/svg";
+	const icon = document.createElementNS(ns, "svg");
+	icon.setAttribute("viewBox", "0 0 24 24");
+	icon.setAttribute("aria-hidden", "true");
+	const line = document.createElementNS(ns, "path");
+	line.setAttribute("d", path);
+	icon.append(line);
+	button.append(icon);
+	button.onclick = run;
+	return button;
+}
+
+function refresh(focus?: number) {
+	const list = element("photos");
+	list.replaceChildren();
+	if (photos.length) {
+		const bar = document.createElement("div");
+		bar.className = "bar";
+		const title = document.createElement("h2");
+		title.textContent = `Photos (${photos.length})`;
+		const clear = action(
+			"Clear photos",
+			"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15",
+			() => {
+				for (const photo of photos) URL.revokeObjectURL(photo.image.src);
+				photos.length = 0;
+				refresh(0);
+			},
+		);
+		clear.append("Clear photos");
+		bar.append(title, clear);
+		list.append(bar);
+	}
+	for (const [i, photo] of photos.entries()) {
+		const { name, image } = photo;
+		const row = document.createElement("div");
+		row.className = "photo";
+		const label = document.createElement("span");
+		label.textContent = name;
+		image.alt = "";
+		function move(to: number) {
+			photos.splice(i, 1);
+			photos.splice(to, 0, photo);
+			refresh(to);
+		}
+		const up = action(`Move ${name} earlier`, "M12 21V3m-7 7 7-7 7 7", () =>
+			move(i - 1),
+		);
+		const down = action(`Move ${name} later`, "M12 3v18m-7-7 7 7 7-7", () =>
+			move(i + 1),
+		);
+		up.disabled = i === 0;
+		down.disabled = i === photos.length - 1;
+		const remove = action(`Remove ${name}`, "M5 5l14 14M19 5 5 19", () => {
+			URL.revokeObjectURL(image.src);
+			photos.splice(i, 1);
+			refresh(Math.min(i, photos.length - 1));
+		});
+		row.append(image, label, up, down, remove);
+		list.append(row);
+		if (focus === i)
+			(up.disabled ? (down.disabled ? remove : down) : up).focus();
+	}
+	render();
+	if (!photos.length) element("choose").focus();
+}
+
 async function add(files: File[]) {
 	const errors = element("errors");
 	errors.textContent = "";
@@ -231,7 +303,7 @@ async function add(files: File[]) {
 			errors.textContent += `Cannot open ${file.name}. Try a JPEG or PNG file. `;
 		}
 	}
-	if (photos.length) render();
+	if (photos.length) refresh();
 }
 
 picker.onchange = () => {

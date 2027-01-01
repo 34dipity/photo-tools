@@ -175,3 +175,22 @@ test("batchFiles", async () => {
 		}
 	});
 });
+
+test("photoOrder", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		await page.locator("#download").waitFor();
+		const list = page.locator("#photos");
+		assert.equal(await list.locator("img").count(), 3);
+		await page
+			.getByRole("button", { name: "Move 1.png earlier" })
+			.press("Enter");
+		assert.match((await list.textContent()) ?? "", /1.png.*0.png/);
+		await page.getByRole("button", { name: "Remove 1.png" }).click();
+		assert.equal(await list.locator("img").count(), 2);
+		await page.getByRole("button", { name: "Remove 2.png" }).click();
+		await page.getByRole("button", { name: "Remove 0.png" }).click();
+		assert.equal(await page.locator("#download").isVisible(), false);
+		assert.ok(await page.locator("#choose").isVisible());
+	});
+});
