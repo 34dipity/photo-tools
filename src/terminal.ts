@@ -57,7 +57,12 @@ export function sketch(
 }
 
 export async function choose(
-	settings: Settings & { bytes: number; paper: string },
+	settings: Settings & {
+		bytes: number;
+		paper: string;
+		radius: number;
+		keyline: number;
+	},
 	plan: () => ReturnType<typeof arrangePhotos>,
 	files: string[],
 	sizes: Size[],
@@ -87,9 +92,14 @@ export async function choose(
 		console.log(
 			`Spacing ${settings.spacing}   Background ${settings.paper}${columns}`,
 		);
+		console.log(
+			`Radius ${settings.radius} px   Keyline ${settings.keyline} px`,
+		);
 		if (!process.stdin.isTTY) return;
 		console.log(`Spacing: ${spacingModes.join(" / ")}`);
-		console.log("Examples: spacing gallery / background black / columns auto");
+		console.log(
+			"Examples: spacing gallery / background black / columns auto / radius 16 / keyline 1",
+		);
 		console.log(`Layout: ${layouts.join(" / ")}`);
 		console.log(
 			"Examples: swap 1 2 / size 500KB / edge 1600 / gap 8 / border 20",
@@ -145,6 +155,11 @@ export async function choose(
 						);
 				}
 				if (layouts.includes(answer)) settings.layout = answer;
+				else if (
+					(command === "keyline" || command === "radius") &&
+					n <= (command === "keyline" ? 32 : 512)
+				)
+					settings[command] = n;
 				else if (command === "columns" && n >= 1 && n <= 128)
 					settings.columns = n;
 				else if (command === "size")

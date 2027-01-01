@@ -12,12 +12,19 @@ import { dirname, extname, join, parse } from "node:path";
 import { parseArgs } from "node:util";
 import { fit, limit } from "./encoding.ts";
 import { help } from "./help.ts";
-import { arrangePhotos, type Settings, spacingModes } from "./layout.ts";
+import {
+	arrangePhotos,
+	type Finish,
+	finishPhotos,
+	type Settings,
+	spacingModes,
+} from "./layout.ts";
 import { compose, geometry, inspect, magick, type Style } from "./magick.ts";
 import { profiles } from "./profiles.ts";
 import { choose, layouts } from "./terminal.ts";
 
 type Options = Settings &
+	Finish &
 	Style & {
 		bytes: number;
 		quality: number;
@@ -65,6 +72,7 @@ async function save(files: string[], output: string, options: Options) {
 		return;
 	const plan = preview();
 	const rgb = compose(files, plan, options);
+	finishPhotos(rgb, plan, sizes, options);
 	const { format, quality, bytes } = options;
 	const result = await fit(
 		{ ...plan, bytes, quality: format === "png" ? undefined : quality },
@@ -129,6 +137,8 @@ try {
 			layout: { ...text, short: "l" },
 			gap: text,
 			spacing: text,
+			radius: text,
+			keyline: text,
 			border: text,
 			columns: text,
 			background: text,
@@ -191,6 +201,8 @@ try {
 			integer(v["max-height"], v["max-edge"] ? edge : side),
 		),
 		gap: integer(v.gap, 12, 512, 0),
+		radius: integer(v.radius, 0, 512, 0),
+		keyline: integer(v.keyline, 0, 32, 0),
 		border: integer(v.border, 0, 512, 0),
 		paper: choice("background", v.background, ["white", "black"]),
 		rotation: Number(choice("rotate", v.rotate, ["0", "90", "180", "270"])),

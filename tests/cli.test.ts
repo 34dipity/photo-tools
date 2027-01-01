@@ -691,3 +691,40 @@ test("framedSketch", async () => {
 		);
 	}
 });
+
+test("edgeExport", async () => {
+	const { dir, image } = fixture();
+	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const { spawnSync } = await import("node:child_process");
+	for (const interactive of [false, true]) {
+		const file = join(dir, interactive ? "terminal.png" : "cli.png");
+		const options = interactive ? ["-i"] : ["--radius", "15", "--keyline", "2"];
+		const run = spawnSync(
+			cmd,
+			[
+				image,
+				"--layout",
+				"grid",
+				"--tile",
+				"1:1",
+				"--max-edge",
+				"200",
+				...options,
+				"-o",
+				file,
+			],
+			{ cwd: dir, encoding: "utf8", input: "radius 15\nkeyline 2\ns\n" },
+		);
+		assert.equal(run.status, 0, run.stderr);
+		const pixels = execFileSync("magick", [file, "-depth", "8", "rgb:-"]);
+		const pixel = (x: number, y: number) => [
+			...pixels.subarray((200 * y + x) * 3, (200 * y + x) * 3 + 3),
+		];
+		assert.deepEqual(pixel(0, 50), [255, 255, 255]);
+		assert.deepEqual(pixel(100, 50), [0, 0, 0]);
+		assert.deepEqual(pixel(100, 51), [0, 0, 0]);
+		assert.deepEqual(pixel(100, 52), [0, 0, 255]);
+		assert.deepEqual(pixel(100, 149), [0, 0, 0]);
+		assert.deepEqual(pixel(100, 150), [255, 255, 255]);
+	}
+});

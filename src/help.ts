@@ -18,6 +18,8 @@ Layout
       --spacing MODE   auto, tight, gallery, flush, custom
       --gap PX         Custom gap between photos (default 12)
       --border PX      Custom outer margin (default 0)
+      --radius PX      Round each photo corner (0 to 512)
+      --keyline PX     Draw a contrasting line inside each photo (0 to 32)
       --background C   white or black
       --rotate DEG     Clockwise rotation after orientation (0, 90, 180, 270)
 
