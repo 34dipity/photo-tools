@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+  <title>Arrange photos | Photo Tools</title>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Photo Tools</strong>
+    <span>Photos stay on your device.</span>
+  </header>
+  <main>
+    <section id="workspace" aria-labelledby="task">
+      <div class="bar">
+        <h1 id="task">Arrange photos</h1>
+        <input type="file" accept="image/*" multiple hidden aria-label="Photos">
+        <button id="add" hidden type="button">Add photos</button>
+      </div>
+      <noscript>Enable JavaScript to combine photos locally.</noscript>
+      <div id="stage">
+        <div id="empty">
+          <h2>Drop photos here</h2>
+          <button id="choose" type="button">Choose photos</button>
+        </div>
+        <img id="preview" hidden alt="Photo layout">
+      </div>
+      <div role="alert" id="errors"></div>
+      <div class="bar">
+        <output id="result" aria-live="polite"></output>
+        <a id="download" hidden download>Download</a>
+      </div>
+      <div id="photos"></div>
+    </section>
+    <form id="options"></form>
+  </main>
+</body>
+</html>
