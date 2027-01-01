@@ -312,3 +312,36 @@ test("mixedFormats", async () => {
 		Number(width) <= 401 && Number(height) <= 301 && Number(bytes) <= 10000,
 	);
 });
+
+test("cmykColor", async () => {
+	const { dir } = fixture();
+	const file = join(dir, "orange.jpg");
+	execFileSync("magick", [
+		"-size",
+		"50x30",
+		"xc:orange",
+		"-colorspace",
+		"CMYK",
+		"-strip",
+		file,
+	]);
+	const output = join(dir, "post.png");
+	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
+		file,
+		"-o",
+		output,
+	]);
+	const pixel = execFileSync("magick", [
+		output,
+		"-crop",
+		"1x1+25+15",
+		"-depth",
+		"8",
+		"rgb:-",
+	]);
+	const [r, g, b] = pixel;
+	assert.ok(
+		r >= 245 && g >= 155 && g <= 175 && b <= 10,
+		`Expected orange, got ${[r, g, b]}`,
+	);
+});

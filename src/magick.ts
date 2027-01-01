@@ -46,9 +46,7 @@ export function compose(files: string[], plan: Plan, style: Style) {
 	if (plan.width * plan.height > 32000000)
 		throw Error("Reduce the output to 32 megapixels or less.");
 	const profile = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";
-	const color = existsSync(profile)
-		? ["-profile", profile]
-		: ["-colorspace", "sRGB"];
+	const color = existsSync(profile) ? ["-profile", profile] : [];
 	const args = ["-size", geometry(plan), `xc:${paper}`, "+size"];
 	for (const [i, tile] of plan.tiles.entries()) {
 		const size = geometry(tile);
@@ -57,6 +55,8 @@ export function compose(files: string[], plan: Plan, style: Style) {
 			first(files[i]),
 			"-auto-orient",
 			...color,
+			"-colorspace",
+			"sRGB",
 			"-rotate",
 			String(rotation),
 			"-resize",
