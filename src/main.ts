@@ -63,6 +63,9 @@ function value(name: string) {
 	throw new Error(`Missing setting: ${name}`);
 }
 function number(name: string) {
+	const field = form.elements.namedItem(name);
+	if (field instanceof HTMLInputElement && field.disabled)
+		return Number(field.defaultValue);
 	return Number(value(name));
 }
 

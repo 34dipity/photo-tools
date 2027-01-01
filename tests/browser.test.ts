@@ -326,3 +326,32 @@ test("loadedWorkspace", async () => {
 		);
 	});
 });
+
+test("ignoreHiddenFields", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		await page.getByText("Grid", { exact: true }).click();
+		await page.getByLabel("Columns").fill("");
+		assert.ok(await link.isHidden());
+		await page.getByText("Auto", { exact: true }).click();
+		await page.waitForFunction(
+			() =>
+				!document
+					.querySelector("#result")
+					?.textContent?.startsWith("Preparing"),
+		);
+		assert.ok(
+			await link.isVisible(),
+			(await page.locator("#result").textContent()) ?? "",
+		);
+		await page.getByText("Grid", { exact: true }).click();
+		assert.ok(await link.isHidden());
+		await page.getByLabel("Columns").fill("2");
+		await page.getByLabel("Gap").fill("-1");
+		await page.getByText("Batch", { exact: true }).click();
+		await link.waitFor();
+		assert.equal(await link.getAttribute("download"), "photos.zip");
+	});
+});
