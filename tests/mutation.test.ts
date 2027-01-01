@@ -106,3 +106,25 @@ test("listMutations", async () => {
 		faults,
 	);
 });
+
+test("presentationCoverage", async () => {
+	const { faults } = await import("./faults.ts");
+	for (const testName of [
+		"proportionalSpacing",
+		"automaticGrid",
+		"balancedLead",
+		"portraitTriptych",
+		"photoEdges",
+		"frameControls",
+		"editorColumns",
+		"previewEdges",
+		"stylePreview",
+		"edgeExport",
+		"framedSketch",
+	]) {
+		assert.ok(
+			faults.some(([, selection]) => selection.endsWith(`/${testName}`)),
+			testName,
+		);
+	}
+});
