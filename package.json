@@ -1,6 +1,9 @@
 {
 	"name": "photo-tools",
 	"private": true,
+	"description": "Arrange, frame, and resize local photos for blog posts with pixel and file size limits",
+	"license": "MIT OR Apache-2.0",
+	"repository": "github:34dipity/photo-tools",
 	"type": "module",
 	"scripts": {
 		"build": "bun build src/main.ts --format=iife --outfile=app.js",
