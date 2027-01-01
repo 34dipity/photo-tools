@@ -64,6 +64,17 @@
           <label id="fitField" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8V2h6m8 0h6v6m0 8v6h-6M8 22H2v-6"/></svg>Fit<select name="fit">
             <option value="contain">Full photo</option><option value="cover">Center crop</option>
           </select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Spacing <span id="manual" hidden>· Custom</span></legend>
+        <div class="frames">
+          <button type="button" value="flush" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M0 0h18v24H0zM18 0h18v12H18zM18 12h18v12H18z"/></svg>Flush</button>
+          <button type="button" value="tight" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M2 2h15v20H2zM19 2h15v9H19zM19 13h15v9H19z"/></svg>Tight</button>
+          <button type="button" value="auto" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M4 4h12v16H4zM20 4h12v6H20zM20 14h12v6H20z"/></svg>Balanced</button>
+          <button type="button" value="gallery" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M7 6h9v12H7zM20 6h9v4H20zM20 14h9v4H20z"/></svg>Gallery</button>
+        </div>
+        <div class="fields">
           <label id="gapField"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v16M21 4v16M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/></svg>Gap (px)<input name="gap" type="number" value="12" min="0" max="512" required></label>
           <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 2h20v20H2zM7 7h10v10H7z"/></svg>Border (px)<input name="border" type="number" value="0" min="0" max="512" required></label>
           <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM6 11V9h3m6 6h3v-2"/></svg>Canvas shape<select name="aspect">
