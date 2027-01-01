@@ -154,3 +154,24 @@ test("gridFit", async () => {
 		assert.ok((await pixel()) < 10);
 	});
 });
+
+test("batchFiles", async () => {
+	await visit(async (page) => {
+		await page.getByText("Batch", { exact: true }).click();
+		await page.getByLabel("Max file size").fill("5");
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		assert.equal(await link.getAttribute("download"), "photos.zip");
+		const saved = page.waitForEvent("download");
+		await link.click();
+		const fs = await import("node:fs/promises");
+		const { unzipSync } = await import("fflate");
+		const entries = unzipSync(await fs.readFile(await (await saved).path()));
+		assert.equal(Object.keys(entries).length, 3);
+		for (const bytes of Object.values(entries)) {
+			assert.ok(bytes.length <= 5000);
+			assert.equal(bytes[0], 255);
+		}
+	});
+});

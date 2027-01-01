@@ -1,3 +1,4 @@
+import { zipSync } from "fflate";
 import { encodeCanvas, fit } from "./encoding.ts";
 import { arrange } from "./layout.ts";
 
@@ -69,9 +70,9 @@ function number(name: string) {
 	return Number(value(name));
 }
 
-function paint() {
+function paint(items: Photo[]) {
 	const plan = arrange(
-		photos.map(({ image }) => image.naturalWidth / image.naturalHeight),
+		items.map(({ image }) => image.naturalWidth / image.naturalHeight),
 		{
 			layout: value("layout"),
 			width: number("width"),
@@ -90,7 +91,7 @@ function paint() {
 	ctx.fillStyle = value("paper");
 	ctx.fillRect(0, 0, plan.width, plan.height);
 	plan.tiles.forEach(({ x, y, width, height }, i) => {
-		const { image } = photos[i];
+		const { image } = items[i];
 		if (value("layout") !== "grid") {
 			ctx.drawImage(image, x, y, width, height);
 			return;
@@ -135,6 +136,7 @@ async function render() {
 		return;
 	const status = element("result");
 	URL.revokeObjectURL(download.href);
+	URL.revokeObjectURL(preview.src);
 	download.removeAttribute("href");
 	download.hidden = preview.hidden = true;
 	element("empty").hidden = !!photos.length;
@@ -153,34 +155,61 @@ async function render() {
 		}
 		const format = value("format");
 		const mime = `image/${format}`;
-		const canvas = paint();
-		const result = await fit(
-			{
-				width: canvas.width,
-				height: canvas.height,
-				quality: format === "png" ? undefined : number("quality"),
-				bytes: Math.floor(number("limit") * number("unit")),
-			},
-			async (w, h, q) => {
-				if (current !== revision) throw new Error("Settings changed.");
-				if (w === canvas.width && h === canvas.height)
-					return encodeCanvas(canvas, mime, q);
-				const scaled = document.createElement("canvas");
-				scaled.width = w;
-				scaled.height = h;
-				const ctx = scaled.getContext("2d");
-				if (!ctx) throw new Error("Canvas unavailable.");
-				ctx.imageSmoothingQuality = "high";
-				ctx.drawImage(canvas, 0, 0, w, h);
-				return encodeCanvas(scaled, mime, q);
-			},
-		);
+		const encode = (items: Photo[]) => {
+			const canvas = paint(items);
+			return fit(
+				{
+					width: canvas.width,
+					height: canvas.height,
+					quality: format === "png" ? undefined : number("quality"),
+					bytes: Math.floor(number("limit") * number("unit")),
+				},
+				async (w, h, q) => {
+					if (current !== revision) throw new Error("Settings changed.");
+					if (w === canvas.width && h === canvas.height)
+						return encodeCanvas(canvas, mime, q);
+					const scaled = document.createElement("canvas");
+					scaled.width = w;
+					scaled.height = h;
+					const ctx = scaled.getContext("2d");
+					if (!ctx) throw new Error("Canvas unavailable.");
+					ctx.imageSmoothingQuality = "high";
+					ctx.drawImage(canvas, 0, 0, w, h);
+					return encodeCanvas(scaled, mime, q);
+				},
+			);
+		};
+		const extension = format === "jpeg" ? "jpg" : format;
+		const batch = layout === "batch";
+		const result = await encode(batch ? [photos[0]] : photos);
 		if (current !== revision) return;
 		const { width, height, blob } = result;
-		download.href = preview.src = URL.createObjectURL(blob);
-		download.download = `collage.${format === "jpeg" ? "jpg" : format}`;
+		if (batch) {
+			const files: Record<string, Uint8Array> = {};
+			for (const [i, photo] of photos.entries()) {
+				status.textContent = `Preparing photo ${i + 1} of ${photos.length}…`;
+				const encoded = i ? await encode([photo]) : result;
+				const stem = photo.name
+					.replace(/\.[^.]+$/, "")
+					.replace(/[^\p{L}\p{N} _-]/gu, "_");
+				files[`${i + 1}-${stem}.${extension}`] = new Uint8Array(
+					await encoded.blob.arrayBuffer(),
+				);
+				if (current !== revision) return;
+			}
+			const archive = new Blob([new Uint8Array(zipSync(files, { level: 0 }))], {
+				type: "application/zip",
+			});
+			download.href = URL.createObjectURL(archive);
+			download.download = "photos.zip";
+			status.textContent = `${photos.length} files · First photo shown`;
+		} else {
+			download.download = `collage.${extension}`;
+			status.textContent = `${width} × ${height} px · ${blob.size.toLocaleString("en")} bytes`;
+		}
+		preview.src = URL.createObjectURL(blob);
+		if (!batch) download.href = preview.src;
 		preview.hidden = download.hidden = false;
-		status.textContent = `${width} × ${height} px · ${blob.size.toLocaleString("en")} bytes`;
 	} catch (error) {
 		if (current === revision)
 			status.textContent =
