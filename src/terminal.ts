@@ -1,5 +1,6 @@
+import { basename } from "node:path";
 import { createInterface } from "node:readline";
-import type { Plan, Settings } from "./layout.ts";
+import type { Plan, Settings, Size } from "./layout.ts";
 
 export const layouts = ["auto", "row", "column", "rows", "grid", "left", "top"];
 
@@ -30,7 +31,13 @@ function sketch(plan: Plan) {
 	return lines.map((line) => line.join("")).join("\n");
 }
 
-export async function choose(settings: Settings, plan: () => Plan) {
+export async function choose(
+	settings: Settings & { bytes: number },
+	plan: () => Plan,
+	files: string[],
+	sizes: Size[],
+	limit: (input: string) => number,
+) {
 	const prompt = createInterface({
 		input: process.stdin,
 		output: process.stdout,
@@ -38,10 +45,23 @@ export async function choose(settings: Settings, plan: () => Plan) {
 	function show() {
 		const p = plan();
 		console.log(
+			files
+				.map((f, i) => `${i + 1}. ${basename(f).replace(/\p{Cc}/gu, "")}`)
+				.join("   "),
+		);
+		console.log(
+			`Limit ${settings.bytes} bytes   Gap ${settings.gap} px   Border ${settings.border} px`,
+		);
+		console.log(
 			`\n${settings.layout}  ${p.width}x${p.height} px before compression\n${sketch(p)}`,
 		);
 		console.log(`Layout: ${layouts.join(" / ")}`);
-		process.stdout.write("Enter a layout, s to save, or q to quit > ");
+		console.log(
+			"Examples: swap 1 2 / size 500KB / edge 1600 / gap 8 / border 20",
+		);
+		process.stdout.write(
+			"Enter a layout or command, s to save, or q to quit > ",
+		);
 	}
 	try {
 		show();
@@ -49,9 +69,45 @@ export async function choose(settings: Settings, plan: () => Plan) {
 			const answer = line.trim().toLowerCase();
 			if (answer === "q") return false;
 			if (answer === "s") return true;
-			if (layouts.includes(answer)) settings.layout = answer;
-			else console.log("Choose a listed layout.");
-			show();
+			const [command, arg = "", other] = answer.split(/\s+/);
+			const backup = { ...settings };
+			const i = Number(arg) - 1,
+				j = Number(other) - 1;
+			const swap = () => {
+				[files[i], files[j]] = [files[j], files[i]];
+				[sizes[i], sizes[j]] = [sizes[j], sizes[i]];
+			};
+			let swapped = false;
+			try {
+				const n = Number(arg);
+				if (layouts.includes(answer)) settings.layout = answer;
+				else if (command === "size") settings.bytes = limit(arg);
+				else if (
+					command === "edge" &&
+					Number.isInteger(n) &&
+					n > 0 &&
+					n <= 8192
+				)
+					settings.width = settings.height = n;
+				else if (
+					(command === "gap" || command === "border") &&
+					arg &&
+					Number.isInteger(n) &&
+					n >= 0 &&
+					n <= 512
+				)
+					settings[command] = n;
+				else if (command === "swap" && files[i] && files[j]) {
+					swap();
+					swapped = true;
+				} else throw Error("Choose a listed command and check the values.");
+				show();
+			} catch (error) {
+				if (swapped) swap();
+				Object.assign(settings, backup);
+				console.log(error instanceof Error ? error.message : String(error));
+				show();
+			}
 		}
 		return false;
 	} finally {

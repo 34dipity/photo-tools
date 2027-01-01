@@ -37,7 +37,11 @@ async function save(files: string[], output: string, options: Options) {
 			box,
 		);
 	};
-	if (options.interactive && !(await choose(options, preview))) return;
+	if (
+		options.interactive &&
+		!(await choose(options, preview, files, sizes, limit))
+	)
+		return;
 	const plan = preview();
 	const rgb = compose(files, plan, options);
 	const { format, quality, bytes } = options;

@@ -220,3 +220,32 @@ test("launchFromPhotoFolder", async () => {
 	assert.ok(size.width <= 720 && size.height <= 480);
 	assert.ok(size.width >= 150);
 });
+
+test("interactiveLimits", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const other = join(dir, "second.png");
+	execFileSync("magick", ["-size", "100x200", "xc:red", other]);
+	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const input = "size bad\nsize 8KB\nedge 320\nswap 1 2\nrow\ns\n";
+	const result = spawnSync(cmd, ["-i", image, other], {
+		input,
+		cwd: dir,
+		encoding: "utf8",
+	});
+	assert.equal(result.status, 0, result.stderr);
+	assert.match(result.stdout, /8000 bytes/);
+	assert.match(result.stdout, /1\. second.png/);
+	const file = join(dir, "collage.jpg");
+	const { inspect } = await import("../src/magick.ts");
+	assert.equal(inspect(file).width, 320);
+	const color = execFileSync("magick", [
+		file,
+		"-crop",
+		"1x1+10+10",
+		"-depth",
+		"8",
+		"rgb:-",
+	]);
+	assert.ok(color[0] > 240 && color[2] < 10);
+});
