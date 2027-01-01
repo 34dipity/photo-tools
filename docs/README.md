@@ -28,4 +28,4 @@ Run `magick identify -list format` to check which formats your installation supp
 ## Development
 
 [Check changes](usage.md#check-changes) with the browser, command line, and mutation tests.
-Read the proposals for [local browser processing](adr/process-photos-in-the-browser.md) and [shared layouts](adr/share-layouts-with-the-command-line.md).
+Read the proposals for [local browser processing](adr/process-photos-in-the-browser.md) [shared layouts](adr/share-layouts-with-the-command-line.md), and [background encoding](adr/encode-previews-in-a-worker.md).
