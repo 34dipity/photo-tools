@@ -29,3 +29,39 @@ test("mutationVerdicts", async () => {
 	);
 	assert.equal(verdict("other", 1, failure), "inconclusive");
 });
+
+test("mutationInventory", async () => {
+	const { readdirSync, readFileSync } = await import("node:fs");
+	const { mutate } = await import("./mutations.ts");
+	const catalog = await import("./faults.ts").catch(() => null);
+	assert.ok(catalog, "Select faults for all production modules");
+	const covered = new Set<string>();
+	const faults = new Set<string>();
+	for (const [module, selection, before, after] of catalog.faults) {
+		const source = `${module}.ts`;
+		covered.add(source);
+		const changed = mutate(
+			readFileSync(`src/${source}`, "utf8"),
+			before,
+			after,
+		);
+		assert.ok(!faults.has(changed));
+		faults.add(changed);
+		const [suite, name] = selection.split("/");
+		assert.match(name, /^[a-zA-Z]+$/);
+		const file = readdirSync("tests").find((f) =>
+			f.startsWith(`${suite}.test.`),
+		);
+		assert.ok(file, selection);
+		assert.ok(
+			readFileSync(`tests/${file}`, "utf8").includes(`test("${name}",`),
+			selection,
+		);
+	}
+	assert.deepEqual(
+		[...covered].sort(),
+		readdirSync("src", { recursive: true, encoding: "utf8" })
+			.filter((f) => f.endsWith(".ts"))
+			.sort(),
+	);
+});
