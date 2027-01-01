@@ -1,0 +1,12 @@
+name = "photo-tools"
+summary = "Arrange, frame, and resize local photos for blog posts with pixel and file size limits"
+install = """
+brew install mise imagemagick
+mise trust
+mise install node
+"""
+usage_language = "nu"
+usage = "mise x -- ./photo-tools portrait.jpg landscape.jpg -o post.webp --max-bytes 500KB"
+documentation_index = true
+copyright = "Yasunobu"
+license = "MIT OR Apache-2.0"
