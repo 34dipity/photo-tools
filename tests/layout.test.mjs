@@ -22,3 +22,19 @@ test("horizontalStrip", async () => {
 		],
 	});
 });
+
+test("balancedPortrait", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const plan = arrange([0.5, 1.5, 1.5], {
+		layout: "auto",
+		width: 1250,
+		height: 1000,
+		border: 0,
+		gap: 0,
+	});
+	assert.deepEqual(plan.tiles, [
+		{ x: 0, y: 0, width: 500, height: 1000 },
+		{ x: 500, y: 0, width: 750, height: 500 },
+		{ x: 500, y: 500, width: 750, height: 500 },
+	]);
+});
