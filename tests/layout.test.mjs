@@ -304,3 +304,27 @@ test("proportionalSpacing", async () => {
 	assert.equal(framed.tiles[0].width, 800);
 	assert.ok(framed.tiles[0].x >= 32);
 });
+
+test("automaticGrid", async () => {
+	const { arrangePhotos } = await import("../src/layout.ts");
+	const grid = { layout: "grid", gap: 12, border: 0, width: 1600, height: 900 };
+	const photos = Array(6).fill({ width: 400, height: 400 });
+	const wide = arrangePhotos(photos, grid);
+	assert.equal(wide.tiles.filter((t) => t.y === 0).length, 3);
+	assert.equal(wide.tiles[0].width, 444);
+	assert.equal(wide.columns, 3);
+	const tall = arrangePhotos(photos, { ...grid, width: 900, height: 1600 });
+	assert.equal(tall.columns, 2);
+	const pair = Array(2).fill({ width: 200, height: 300 });
+	const portraits = arrangePhotos(pair, grid);
+	assert.deepEqual(
+		photos.map((_, i) => wide.tiles[i].height),
+		Array(6).fill(444),
+	);
+	assert.equal(portraits.tiles[0].width, 600);
+	assert.equal(portraits.tiles[0].height, 900);
+	const fixed = arrangePhotos(pair, { ...grid, columns: 1, cellRatio: 1 });
+	assert.equal(fixed.tiles[0].width, 444);
+	assert.equal(fixed.tiles[1].x, 0);
+	assert.equal(fixed.columns, 1);
+});

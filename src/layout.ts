@@ -115,11 +115,22 @@ function transpose(plan: Plan): Plan {
 
 function grid(count: number, settings: Settings): Plan {
 	const { width, height, border, gap, cellRatio = 1 } = settings;
-	const across = Math.min(count, settings.columns ?? 2);
-	const down = Math.ceil(count / across);
 	const room = (limit: number, n: number) =>
 		(limit - 2 * border - gap * (n - 1)) / n;
-	const h = Math.min(room(height, down), room(width, across) / cellRatio);
+	const capacity = (n: number) =>
+		Math.min(room(height, Math.ceil(count / n)), room(width, n) / cellRatio);
+	let across = Math.min(count, settings.columns ?? 1);
+	if (settings.columns === undefined) {
+		const slots = (n: number) => n * Math.ceil(count / n);
+		for (let n = 2; n <= count; n++) {
+			const candidate = capacity(n);
+			const best = capacity(across);
+			if (candidate > best || (candidate === best && slots(n) <= slots(across)))
+				across = n;
+		}
+	}
+	const down = Math.ceil(count / across);
+	const h = capacity(across);
 	const w = Math.floor(h * cellRatio);
 	const side = Math.floor(h);
 	if (w < 1 || side < 1)
@@ -242,11 +253,26 @@ function composePlan(sizes: Size[], settings: Settings) {
 		box.width = Math.min(box.width, Math.round(Math.max(w, h * aspect)));
 		box.height = Math.min(box.height, Math.round(Math.max(h, w / aspect)));
 	}
-	const plan = arrange(
-		sizes.map((s) => s.width / s.height),
-		box,
-	);
-	return { ...plan, gap: sizes.length < 2 ? 0 : box.gap, border: box.border };
+	const ratios = sizes.map((s) => s.width / s.height);
+	if (box.layout === "grid" && box.cellRatio === undefined) {
+		const ordered = [...ratios].sort((a, b) => a - b);
+		const middle = Math.floor(ordered.length / 2);
+		box.cellRatio =
+			ordered[0] < 1 && ordered[ordered.length - 1] > 1
+				? 1
+				: Math.sqrt(ordered[middle] * ordered[ordered.length - 1 - middle]);
+	}
+	const plan = arrange(ratios, box);
+	const columns =
+		box.layout === "grid"
+			? plan.tiles.filter((t) => t.y === plan.tiles[0].y).length
+			: box.columns;
+	return {
+		...plan,
+		columns,
+		gap: sizes.length < 2 ? 0 : box.gap,
+		border: box.border,
+	};
 }
 
 export const spacingModes = ["auto", "tight", "gallery", "flush", "custom"];
