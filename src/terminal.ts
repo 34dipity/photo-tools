@@ -70,7 +70,8 @@ export async function choose(
 			const answer = line.trim().toLowerCase();
 			if (answer === "q") return false;
 			if (answer === "s") return true;
-			const [command, arg = "", other] = answer.split(/\s+/);
+			const parts = answer.split(/\s+/);
+			const [command, arg = "", other = ""] = parts;
 			const backup = { ...settings };
 			const i = Number(arg) - 1,
 				j = Number(other) - 1;
@@ -81,8 +82,19 @@ export async function choose(
 			let swapped = false;
 			try {
 				const n = Number(arg);
+				if (command !== "size" && !layouts.includes(answer)) {
+					const count = command === "swap" ? 3 : 2;
+					if (
+						parts.length !== count ||
+						!parts.slice(1).every((part) => /^\d+$/.test(part))
+					)
+						throw Error(
+							"Check the number of arguments and use decimal integers.",
+						);
+				}
 				if (layouts.includes(answer)) settings.layout = answer;
-				else if (command === "size") settings.bytes = limit(arg);
+				else if (command === "size")
+					settings.bytes = limit(parts.slice(1).join(" "));
 				else if (
 					command === "edge" &&
 					Number.isInteger(n) &&

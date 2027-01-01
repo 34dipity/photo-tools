@@ -90,7 +90,7 @@ export const faults = [
 	[
 		"terminal",
 		"cli/interactiveLimits",
-		"settings.bytes = limit(arg)",
+		'settings.bytes = limit(parts.slice(1).join(" "))',
 		"settings.bytes = 1e6",
 	],
 	[
@@ -135,4 +135,16 @@ export const faults = [
 		"if (existing && existing.length < 1)",
 	],
 	["cli", "cli/rejectBrokenArguments", "!/^\\d+$/.test(input) ||", ""],
+	[
+		"terminal",
+		"cli/interactiveRollback",
+		"Object.assign(settings, backup)",
+		"Object.assign(backup, settings)",
+	],
+	[
+		"terminal",
+		"cli/interactiveRollback",
+		"parts.length !== count",
+		"parts.length < count",
+	],
 ] as const;

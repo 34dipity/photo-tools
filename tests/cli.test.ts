@@ -466,3 +466,21 @@ test("batchPreflight", async () => {
 	]);
 	assert.deepEqual(readFileSync(image), readFileSync(same));
 });
+
+test("interactiveRollback", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	const input =
+		"row\nedge 200\ngap 8\nborder 2\nedge 2\nborder 0x10\ngap 70 px\nsize 1KB extra\ns\n";
+	const run = spawnSync(cmd, ["-i", image, image], {
+		cwd: dir,
+		input,
+		encoding: "utf8",
+	});
+	assert.equal(run.status, 0, run.stderr);
+	const beforeSave = run.stdout.split("Limit ").at(-1) ?? "";
+	assert.match(beforeSave, /^1000000 bytes\s+Gap 8 px\s+Border 2 px/);
+	assert.match(beforeSave, /row\s+200x51 px/);
+	assert.match(run.stdout, /collage.jpg\s+200x51 px/);
+});
