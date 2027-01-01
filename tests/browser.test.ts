@@ -72,3 +72,22 @@ test("previewSelection", async () => {
 		assert.ok(size[0] > 0 && size[0] <= 1600 && size[1] <= 1600);
 	});
 });
+
+test("savePreview", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		await page.locator("#preview").waitFor();
+		const download = page.locator("#download");
+		assert.equal(await download.isVisible(), true);
+		const preview = await page.locator("#preview").getAttribute("src");
+		assert.equal(await download.getAttribute("href"), preview);
+		const saved = page.waitForEvent("download");
+		await download.click();
+		const file = await saved;
+		assert.match(file.suggestedFilename(), /\.jpg$/);
+		const fs = await import("node:fs/promises");
+		const bytes = await fs.readFile(await file.path());
+		assert.equal(bytes.readUInt16BE(), 65496);
+		assert.ok(bytes.length <= 1000000);
+	});
+});

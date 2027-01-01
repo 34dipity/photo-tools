@@ -1,3 +1,4 @@
+import { encodeCanvas, fit } from "./encoding.ts";
 import { arrange } from "./layout.ts";
 
 function element(id: string) {
@@ -13,9 +14,7 @@ for (const id of ["choose", "add"]) element(id).onclick = () => picker.click();
 type Photo = { name: string; image: HTMLImageElement };
 const photos: Photo[] = [];
 
-function render() {
-	const preview = element("preview");
-	if (!(preview instanceof HTMLImageElement)) return;
+function paint() {
 	const plan = arrange(
 		photos.map(({ image }) => image.naturalWidth / image.naturalHeight),
 		{ layout: "auto", width: 1600, height: 1600, gap: 12, border: 0 },
@@ -30,10 +29,64 @@ function render() {
 	plan.tiles.forEach(({ x, y, width, height }, i) => {
 		ctx.drawImage(photos[i].image, x, y, width, height);
 	});
-	preview.src = canvas.toDataURL();
-	preview.hidden = false;
-	element("empty").hidden = true;
-	element("add").hidden = false;
+	return canvas;
+}
+
+let revision = 0;
+async function render() {
+	const current = ++revision;
+	const preview = element("preview");
+	const download = element("download");
+	if (
+		!(
+			preview instanceof HTMLImageElement &&
+			download instanceof HTMLAnchorElement
+		)
+	)
+		return;
+	const status = element("result");
+	URL.revokeObjectURL(download.href);
+	download.removeAttribute("href");
+	download.hidden = preview.hidden = true;
+	element("empty").hidden = !!photos.length;
+	element("add").hidden = !photos.length;
+	if (!photos.length) {
+		status.textContent = "";
+		return;
+	}
+	status.textContent = "Preparing preview…";
+	try {
+		const canvas = paint();
+		const result = await fit(
+			{
+				width: canvas.width,
+				height: canvas.height,
+				quality: 90,
+				bytes: 1000000,
+			},
+			async (w, h, q) => {
+				if (current !== revision) throw new Error("Settings changed.");
+				if (w === canvas.width && h === canvas.height)
+					return encodeCanvas(canvas, "image/jpeg", q);
+				const scaled = document.createElement("canvas");
+				scaled.width = w;
+				scaled.height = h;
+				const ctx = scaled.getContext("2d");
+				if (!ctx) throw new Error("Canvas unavailable.");
+				ctx.imageSmoothingQuality = "high";
+				ctx.drawImage(canvas, 0, 0, w, h);
+				return encodeCanvas(scaled, "image/jpeg", q);
+			},
+		);
+		if (current !== revision) return;
+		const { width, height, blob } = result;
+		download.href = preview.src = URL.createObjectURL(blob);
+		download.download = "collage.jpg";
+		preview.hidden = download.hidden = false;
+		status.textContent = `${width} × ${height} px · ${blob.size.toLocaleString("en")} bytes`;
+	} catch (error) {
+		if (current === revision) status.textContent = String(error);
+	}
 }
 
 async function add(files: File[]) {
