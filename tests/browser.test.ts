@@ -213,3 +213,35 @@ test("rotatePhoto", async () => {
 		assert.deepEqual(size, [600, 300]);
 	});
 });
+
+test("responsiveControls", async () => {
+	await visit(async (page) => {
+		const targets =
+			"button:visible,select:visible,input:visible,a[download]:visible";
+		for (const width of [1440, 810, 320]) {
+			await page.setViewportSize({ width, height: 850 });
+			assert.equal(
+				await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+				true,
+			);
+			const sizes = await page.locator(targets).evaluateAll((nodes) =>
+				nodes.map((node) => {
+					const rect = node.getBoundingClientRect();
+					return Math.min(rect.width, rect.height);
+				}),
+			);
+			assert.ok(Math.min(...sizes) >= 48);
+		}
+		await page.keyboard.press("Tab");
+		assert.equal(
+			await page.evaluate(() => document.activeElement?.id),
+			"choose",
+		);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("ArrowRight");
+		assert.equal(
+			await page.locator(":checked[type=radio]").inputValue(),
+			"row",
+		);
+	});
+});
