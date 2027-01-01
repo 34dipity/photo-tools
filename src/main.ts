@@ -91,7 +91,7 @@ function paint(items: Photo[]) {
 			border: number("border"),
 			columns: number("columns"),
 			cellRatio: number("ratio"),
-			aspect: Number(new FormData(form).get("aspect")),
+			aspect: number("aspect"),
 		},
 	);
 	if (plan.width * plan.height > 32000000)
@@ -125,6 +125,7 @@ function paint(items: Photo[]) {
 }
 
 let revision = 0;
+let pending: File[] | undefined;
 async function render() {
 	const current = ++revision;
 	const layout = value("layout");
@@ -155,6 +156,10 @@ async function render() {
 	download.hidden = preview.hidden = true;
 	element("empty").hidden = !!photos.length;
 	element("add").hidden = !photos.length;
+	if (pending) {
+		status.textContent = `Reading photos… ${pending.length} remaining`;
+		return;
+	}
 	if (!photos.length) {
 		status.textContent = "";
 		return;
@@ -251,7 +256,7 @@ function action(title: string, path: string, run: () => void) {
 function refresh(focus?: number) {
 	const list = element("photos");
 	list.replaceChildren();
-	if (photos.length) {
+	if (photos.length || pending) {
 		const bar = document.createElement("div");
 		bar.className = "bar";
 		const title = document.createElement("h2");
@@ -261,6 +266,8 @@ function refresh(focus?: number) {
 			"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15",
 			() => {
 				for (const photo of photos) URL.revokeObjectURL(photo.image.src);
+				pending = undefined;
+				element("errors").textContent = "";
 				photos.length = 0;
 				refresh(0);
 			},
@@ -309,24 +316,40 @@ function refresh(focus?: number) {
 			(up.disabled ? (down.disabled ? remove : down) : up).focus();
 	}
 	render();
-	if (!photos.length) element("choose").focus();
+	if (!photos.length && !pending) element("choose").focus();
 }
 
 async function add(files: File[]) {
+	if (!files.length) return;
+	if (pending) {
+		pending.push(...files);
+		return;
+	}
 	const errors = element("errors");
 	errors.textContent = "";
-	for (const file of files) {
+	pending = files;
+	refresh();
+	while (files.length) {
+		const file = files[0];
 		const image = new Image();
 		image.src = URL.createObjectURL(file);
 		try {
 			await image.decode();
+			if (pending !== files) {
+				URL.revokeObjectURL(image.src);
+				return;
+			}
 			photos.push({ turns: 0, image, name: file.name });
 		} catch {
 			URL.revokeObjectURL(image.src);
+			if (pending !== files) return;
 			errors.textContent += `Cannot open ${file.name}. Try a JPEG or PNG file. `;
 		}
+		files.shift();
+		element("result").textContent = `Reading photos… ${files.length} remaining`;
 	}
-	if (photos.length) refresh();
+	pending = undefined;
+	refresh();
 }
 
 picker.onchange = () => {

@@ -265,3 +265,26 @@ test("canvasShape", async () => {
 		);
 	});
 });
+
+test("cancelPendingImport", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		await page.evaluate(() => {
+			const decode = HTMLImageElement.prototype.decode;
+			HTMLImageElement.prototype.decode = async function () {
+				await new Promise<void>((resolve) =>
+					window.addEventListener("resume", () => resolve(), { once: true }),
+				);
+				await decode.call(this);
+			};
+		});
+		await selectPhotos(page);
+		assert.equal(await link.isVisible(), false);
+		await page.getByRole("button", { name: "Clear photos" }).click();
+		await page.evaluate(() => window.dispatchEvent(new Event("resume")));
+		await page.locator("#choose").waitFor();
+		assert.equal(await page.locator(".photo").count(), 0);
+	});
+});
