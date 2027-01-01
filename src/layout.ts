@@ -328,8 +328,10 @@ function spacePhotos(sizes: Size[], settings: Settings, mode: string) {
 		Math.min(Math.sqrt(plain.width * plain.height), 8 * shortest) / 1600;
 	const gallery = mode === "gallery";
 	const unit = scale * (mode === "tight" ? 0.5 : 1);
-	const gap = sizes.length < 2 ? 0 : Math.round(unit * (gallery ? 24 : 12));
-	const border = Math.round(unit * (gallery ? 64 : 16));
+	const pixels = (base: number) =>
+		unit >= 0.5 ? 2 * Math.floor((unit * base) / 2) : Math.round(unit * base);
+	const gap = sizes.length < 2 ? 0 : pixels(gallery ? 24 : 12);
+	const border = pixels(gallery ? 64 : 16);
 	for (let divisor = 1; divisor <= Math.max(gap, border); divisor *= 2) {
 		try {
 			return composePlan(sizes, {

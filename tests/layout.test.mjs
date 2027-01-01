@@ -364,3 +364,24 @@ test("balancedLead", async () => {
 		}
 	}
 });
+
+test("evenGutters", async () => {
+	const { arrangePhotos } = await import("../src/layout.ts");
+	const photos = Array(4).fill({ width: 600, height: 600 });
+	for (const side of [800, 960, 1080, 1200, 1280, 1600, 2048]) {
+		const p = arrangePhotos(photos, {
+			layout: "grid",
+			spacing: "auto",
+			width: side,
+			height: side,
+			border: 0,
+			gap: 12,
+		});
+		assert.equal(p.width, side);
+		assert.equal(p.height, side);
+		assert.equal(p.border % 2, 0);
+		assert.equal(p.gap % 2, 0);
+		assert.ok(p.gap < p.border && p.gap > 0);
+		assert.ok(Math.abs(p.border - side * 0.01) < 2);
+	}
+});
