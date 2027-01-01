@@ -100,3 +100,31 @@ test("layoutChoices", async () => {
 		assert.equal(await page.getByLabel("Max file size").inputValue(), "1000");
 	});
 });
+
+test("respectSettings", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		const link = page.locator("#download");
+		await link.waitFor();
+		await page.getByLabel("Max width").fill("311");
+		await page.getByLabel("Max height").fill("193");
+		await page.getByLabel("Format").selectOption("png");
+		await link.waitFor();
+		assert.equal(await link.getAttribute("download"), "collage.png");
+		const dimensions = await page
+			.locator("#preview")
+			.evaluate(async (img: HTMLImageElement) => {
+				await img.decode();
+				return [img.naturalWidth, img.naturalHeight];
+			});
+		assert.ok(dimensions[0] <= 311 && dimensions[1] <= 193);
+		await page.getByLabel("Max file size").fill("0.001");
+		assert.equal(await link.isVisible(), false);
+		await page.getByText(/Increase the file size/).waitFor();
+		await page.getByLabel("Max width").fill("");
+		assert.equal(await link.isVisible(), false);
+		await page.getByRole("button", { name: "Reset settings" }).click();
+		await link.waitFor();
+		assert.equal(await link.getAttribute("download"), "collage.jpg");
+	});
+});
