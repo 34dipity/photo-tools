@@ -3,6 +3,8 @@ export type Tile = Size & { x: number; y: number };
 export type Plan = Size & { tiles: Tile[] };
 export type Settings = Size & {
 	layout: string;
+	columns?: number;
+	cellRatio?: number;
 	gap: number;
 	border: number;
 };
@@ -99,7 +101,58 @@ function transpose(plan: Plan): Plan {
 	};
 }
 
+function grid(count: number, settings: Settings): Plan {
+	const { width, height, border, gap, cellRatio = 1 } = settings;
+	const across = Math.min(count, settings.columns ?? 2);
+	const down = Math.ceil(count / across);
+	const room = (limit: number, n: number) =>
+		(limit - 2 * border - gap * (n - 1)) / n;
+	const h = Math.min(room(height, down), room(width, across) / cellRatio);
+	const w = Math.floor(h * cellRatio);
+	const side = Math.floor(h);
+	if (w < 1 || side < 1)
+		throw new RangeError("Use fewer columns or reduce spacing.");
+	const span = (size: number, n: number) => (size + gap) * n - gap + 2 * border;
+	return {
+		width: span(w, across),
+		height: span(side, down),
+		tiles: Array.from({ length: count }, (_, i) => {
+			const col = i % across;
+			const empty = Math.max(0, across - (count - i + col));
+			return {
+				x: border + Math.round((col + empty / 2) * (w + gap)),
+				y: border + Math.floor(i / across) * (side + gap),
+				width: w,
+				height: side,
+			};
+		}),
+	};
+}
+
 export function arrange(ratios: number[], settings: Settings) {
+	const { layout } = settings;
+	if (!ratios.length || ratios.some((r) => !(r > 0 && Number.isFinite(r))))
+		throw new RangeError("Choose photos with valid dimensions.");
+	if (layout === "grid") return grid(ratios.length, settings);
+	if (ratios.length > 1 && layout === "top")
+		return rows([[ratios[0]], ratios.slice(1)], settings);
+	if (ratios.length > 1 && layout === "left") {
+		const values = ratios.map((r) => 1 / r);
+		return transpose(
+			rows([[values[0]], values.slice(1)], {
+				...settings,
+				width: settings.height,
+				height: settings.width,
+			}),
+		);
+	}
+	if (layout === "rows") {
+		const groups: number[][] = [];
+		const n = settings.columns ?? 2;
+		for (let i = 0; i < ratios.length; i += n)
+			groups.push(ratios.slice(i, i + n));
+		return rows(groups, settings);
+	}
 	if (settings.layout === "row") return rows([ratios], settings);
 	if (settings.layout === "column")
 		return rows(

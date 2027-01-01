@@ -38,3 +38,32 @@ test("balancedPortrait", async () => {
 		{ x: 500, y: 500, width: 750, height: 500 },
 	]);
 });
+
+test("gridAndFeature", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const settings = {
+		layout: "grid",
+		columns: 2,
+		width: 101,
+		height: 101,
+		border: 2,
+		gap: 3,
+	};
+	const plan = arrange([1, 2, 2], settings);
+	assert.deepEqual(plan.tiles, [
+		{ x: 2, y: 2, width: 47, height: 47 },
+		{ x: 52, y: 2, width: 47, height: 47 },
+		{ x: 27, y: 52, width: 47, height: 47 },
+	]);
+	for (const layout of ["left", "top"]) {
+		const { tiles } = arrange([1, 1, 1], { ...settings, layout });
+		assert.ok(
+			tiles[0].width * tiles[0].height > tiles[1].width * tiles[1].height,
+		);
+		assert.equal(
+			tiles[1][layout === "left" ? "x" : "y"],
+			tiles[2][layout === "left" ? "x" : "y"],
+		);
+	}
+	assert.throws(() => arrange([1, 1], { ...settings, gap: 140 }), RangeError);
+});
