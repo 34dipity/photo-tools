@@ -188,21 +188,49 @@ export function arrange(ratios: number[], settings: Settings): Plan {
 	};
 }
 
+function feature(ratios: number[], settings: Settings) {
+	let best: Plan | undefined;
+	let score = -Infinity;
+	for (const rest of candidates(ratios.slice(1))) {
+		try {
+			const plan = rows([[ratios[0]], ...rest], settings);
+			const [lead, ...areas] = plan.tiles.map((t) => t.width * t.height);
+			const smallest = areas.reduce((a, b) => Math.min(a, b));
+			const largest = areas.reduce((a, b) => Math.max(a, b));
+			const imbalance = Math.max(
+				0,
+				Math.log(lead / smallest / 6),
+				Math.log((2 * largest) / lead),
+			);
+			const merit =
+				sum(areas.map((a) => Math.log(a))) / areas.length - imbalance;
+			if (merit > score) {
+				score = merit;
+				best = plan;
+			}
+		} catch (error) {
+			if (!(error instanceof RangeError)) throw error;
+		}
+	}
+	if (!best) throw new RangeError("Reduce spacing or increase the dimensions.");
+	return best;
+}
+
 function pack(ratios: number[], settings: Settings): Plan {
 	const { layout } = settings;
 	if (!ratios.length || ratios.some((r) => !(r > 0 && Number.isFinite(r))))
 		throw new RangeError("Choose photos with valid dimensions.");
 	if (layout === "grid") return grid(ratios.length, settings);
-	if (ratios.length > 1 && layout === "top")
-		return rows([[ratios[0]], ratios.slice(1)], settings);
+	if (ratios.length > 1 && layout === "top") return feature(ratios, settings);
 	if ((ratios.length > 1 && layout === "left") || layout === "column") {
 		const values = ratios.map((r) => 1 / r);
+		const limits = {
+			...settings,
+			width: settings.height,
+			height: settings.width,
+		};
 		return transpose(
-			rows(layout === "column" ? [values] : [[values[0]], values.slice(1)], {
-				...settings,
-				width: settings.height,
-				height: settings.width,
-			}),
+			layout === "column" ? rows([values], limits) : feature(values, limits),
 		);
 	}
 	if (layout === "rows") {

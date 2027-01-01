@@ -328,3 +328,39 @@ test("automaticGrid", async () => {
 	assert.equal(fixed.tiles[1].x, 0);
 	assert.equal(fixed.columns, 1);
 });
+
+test("balancedLead", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	for (const layout of ["left", "top"]) {
+		for (const count of [5, 7, 10, 17]) {
+			const plan = arrange(Array(count).fill(1), {
+				width: 1600,
+				height: 1600,
+				gap: 12,
+				border: 16,
+				layout,
+			});
+			const [hero, ...others] = plan.tiles;
+			const sizes = others.map((t) => t.width * t.height);
+			assert.ok(
+				(hero.width * hero.height) / Math.min(...sizes) <= Math.max(10, count),
+				String(count),
+			);
+			assert.ok(hero.width * hero.height > Math.max(...sizes));
+			assert.ok(
+				others.every((t) =>
+					layout === "left"
+						? t.x >= hero.x + hero.width + 12
+						: t.y >= hero.y + hero.height + 12,
+				),
+			);
+			assert.ok(
+				others.every(
+					(t) =>
+						t.x + t.width <= plan.width - 16 &&
+						t.y + t.height <= plan.height - 16,
+				),
+			);
+		}
+	}
+});
