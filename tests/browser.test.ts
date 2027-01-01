@@ -288,3 +288,41 @@ test("cancelPendingImport", async () => {
 		assert.equal(await page.locator(".photo").count(), 0);
 	});
 });
+
+test("loadedWorkspace", async () => {
+	await visit(async (page) => {
+		await selectPhotos(page);
+		await page.locator("#download").waitFor();
+		for (const width of [1440, 320, 800]) {
+			await page.setViewportSize({ width, height: 900 });
+			if (process.env.CAPTURE)
+				await page.screenshot({
+					path: `${process.env.CAPTURE}/photos-${width}.png`,
+					fullPage: true,
+				});
+			assert.equal(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= innerWidth,
+				),
+				true,
+			);
+		}
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = "200%";
+			document.body.style.lineHeight = "1.5";
+			document.body.style.letterSpacing = "0.12em";
+			document.body.style.wordSpacing = "0.16em";
+			for (const p of document.querySelectorAll("p"))
+				p.style.marginBottom = "2em";
+		});
+		assert.ok(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+		assert.match(
+			(await page.locator("#preview").getAttribute("alt")) ?? "",
+			/0\.png/,
+		);
+	});
+});

@@ -150,6 +150,8 @@ async function render() {
 	)
 		return;
 	const status = element("result");
+	for (const output of document.querySelectorAll(".photo small"))
+		output.textContent = "";
 	URL.revokeObjectURL(download.href);
 	URL.revokeObjectURL(preview.src);
 	download.removeAttribute("href");
@@ -208,6 +210,10 @@ async function render() {
 			for (const [i, photo] of photos.entries()) {
 				status.textContent = `Preparing photo ${i + 1} of ${photos.length}…`;
 				const encoded = i ? await encode([photo]) : result;
+				if (current !== revision) return;
+				const detail = photo.image.parentElement?.querySelector("small");
+				if (detail)
+					detail.textContent = `${encoded.width} × ${encoded.height} px · ${encoded.blob.size.toLocaleString("en")} bytes`;
 				const stem = photo.name
 					.replace(/\.[^.]+$/, "")
 					.replace(/[^\p{L}\p{N} _-]/gu, "_");
@@ -226,6 +232,14 @@ async function render() {
 			download.download = `collage.${extension}`;
 			status.textContent = `${width} × ${height} px · ${blob.size.toLocaleString("en")} bytes`;
 		}
+		const caption =
+			form.querySelector("input:checked")?.parentElement?.textContent;
+		preview.alt = batch
+			? `First photo: ${photos[0].name}`
+			: `${caption} layout: ${photos.map((photo) => photo.name).join(", ")}`;
+		download.lastChild?.replaceWith(
+			batch ? "Download ZIP" : `Download ${extension.toUpperCase()}`,
+		);
 		preview.src = URL.createObjectURL(blob);
 		if (!batch) download.href = preview.src;
 		preview.hidden = download.hidden = false;
@@ -282,6 +296,7 @@ function refresh(focus?: number) {
 		row.className = "photo";
 		const label = document.createElement("span");
 		label.textContent = name;
+		label.append(document.createElement("small"));
 		image.alt = "";
 		function move(to: number) {
 			photos.splice(i, 1);
