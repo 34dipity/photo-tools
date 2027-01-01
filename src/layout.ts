@@ -3,6 +3,7 @@ export type Tile = Size & { x: number; y: number };
 export type Plan = Size & { tiles: Tile[] };
 export type Settings = Size & {
 	layout: string;
+	spacing?: string;
 	columns?: number;
 	cellRatio?: number;
 	aspect?: number;
@@ -232,7 +233,7 @@ export function checkCanvas({ width, height }: Size) {
 		throw new RangeError("Reduce the output to 32 megapixels or less.");
 }
 
-export function arrangePhotos(sizes: Size[], settings: Settings): Plan {
+function composePlan(sizes: Size[], settings: Settings) {
 	const box = { ...settings };
 	if (sizes.length === 1 && box.layout !== "grid") {
 		const w = sizes[0].width + 2 * box.border;
@@ -245,6 +246,46 @@ export function arrangePhotos(sizes: Size[], settings: Settings): Plan {
 		sizes.map((s) => s.width / s.height),
 		box,
 	);
+	return { ...plan, gap: sizes.length < 2 ? 0 : box.gap, border: box.border };
+}
+
+export const spacingModes = ["auto", "tight", "gallery", "flush", "custom"];
+
+export function arrangePhotos(sizes: Size[], settings: Settings) {
+	const mode = settings.spacing ?? "custom";
+	if (!spacingModes.includes(mode))
+		throw new RangeError("Choose a spacing option.");
+	const plan =
+		mode === "custom"
+			? composePlan(sizes, settings)
+			: spacePhotos(sizes, settings, mode);
 	checkCanvas(plan);
 	return plan;
+}
+
+function spacePhotos(sizes: Size[], settings: Settings, mode: string) {
+	const plain = composePlan(sizes, { ...settings, border: 0, gap: 0 });
+	if (mode === "flush" || (mode === "auto" && sizes.length < 2)) return plain;
+	const shortest = plain.tiles.reduce(
+		(n, t) => Math.min(n, t.width, t.height),
+		Infinity,
+	);
+	const scale =
+		Math.min(Math.sqrt(plain.width * plain.height), 8 * shortest) / 1600;
+	const gallery = mode === "gallery";
+	const unit = scale * (mode === "tight" ? 0.5 : 1);
+	const gap = sizes.length < 2 ? 0 : Math.round(unit * (gallery ? 24 : 12));
+	const border = Math.round(unit * (gallery ? 64 : 16));
+	for (let divisor = 1; divisor <= Math.max(gap, border); divisor *= 2) {
+		try {
+			return composePlan(sizes, {
+				...settings,
+				gap: Math.floor(gap / divisor),
+				border: Math.floor(border / divisor),
+			});
+		} catch (error) {
+			if (!(error instanceof RangeError)) throw error;
+		}
+	}
+	return plain;
 }

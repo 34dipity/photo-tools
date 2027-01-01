@@ -259,3 +259,48 @@ test("transposedStrips", async () => {
 		});
 	}
 });
+
+test("proportionalSpacing", async () => {
+	const { arrangePhotos } = await import("../src/layout.ts");
+	const photos = Array(4).fill({ width: 800, height: 800 });
+	const settings = {
+		layout: "grid",
+		gap: 12,
+		border: 0,
+		width: 1600,
+		height: 1600,
+		columns: 2,
+	};
+	for (const [spacing, gap, border] of [
+		["auto", 12, 16],
+		["tight", 6, 8],
+		["gallery", 24, 64],
+		["flush", 0, 0],
+	]) {
+		const p = arrangePhotos(photos, { ...settings, spacing: String(spacing) });
+		assert.equal(p.tiles[0].x, border);
+		assert.equal(p.tiles[0].y, border);
+		assert.equal(p.tiles[1].x - p.tiles[0].x - p.tiles[0].width, gap);
+		assert.equal(p.width - p.tiles[1].x - p.tiles[1].width, border);
+	}
+	const small = arrangePhotos(photos, {
+		...settings,
+		spacing: "auto",
+		width: 800,
+		height: 800,
+	});
+	assert.equal(small.tiles[0].x, 8);
+	for (const layout of ["auto", "top", "left", "row", "column", "rows"]) {
+		const p = arrangePhotos(photos, { ...settings, layout, spacing: "auto" });
+		assert.ok(p.tiles[0].x > 0 && p.tiles[0].x === p.tiles[0].y);
+		assert.ok(p.width <= 1600 && p.height <= 1600);
+	}
+	const single = { ...settings, layout: "auto", spacing: "auto" };
+	assert.equal(arrangePhotos(photos.slice(0, 1), single).width, 800);
+	const framed = arrangePhotos(photos.slice(0, 1), {
+		...single,
+		spacing: "gallery",
+	});
+	assert.equal(framed.tiles[0].width, 800);
+	assert.ok(framed.tiles[0].x >= 32);
+});
