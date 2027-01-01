@@ -60,7 +60,7 @@ function integer(
 ) {
 	if (input === undefined) return fallback;
 	const n = Number(input);
-	if (!Number.isInteger(n) || n < min || n > max)
+	if (!/^\d+$/.test(input) || n < min || n > max)
 		throw Error(`Expected an integer from ${min} to ${max}. Got "${input}".`);
 	return n;
 }
@@ -122,7 +122,10 @@ try {
 		? (v.format ?? "jpg")
 		: extname(output).toLowerCase().slice(1);
 	const format = ext === "jpg" ? "jpeg" : ext;
-	if (v.format && format !== (v.format === "jpg" ? "jpeg" : v.format))
+	if (
+		v.format !== undefined &&
+		format !== (v.format === "jpg" ? "jpeg" : v.format)
+	)
 		throw Error("Match the output extension to --format.");
 	if (!["jpeg", "png", "webp"].includes(format))
 		throw Error("Choose a .jpg, .png or .webp file.");
@@ -141,7 +144,7 @@ try {
 		interactive: v.interactive,
 		layout,
 		columns: integer(v.columns, 2, 128),
-		aspect: v.aspect ? ratio(v.aspect) : 0,
+		aspect: v.aspect !== undefined ? ratio(v.aspect) : 0,
 		cellRatio: ratio(v.tile ?? "1:1"),
 		width: Math.min(edge, integer(v["max-width"], v["max-edge"] ? edge : side)),
 		height: Math.min(

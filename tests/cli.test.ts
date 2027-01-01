@@ -396,3 +396,29 @@ test("exactDecimalBytes", async () => {
 		assert.ok(r.stdout.includes(`Limit ${expected} bytes`), String(input));
 	}
 });
+
+test("rejectBrokenArguments", async () => {
+	const { dir, image } = fixture();
+	const { spawnSync } = await import("node:child_process");
+	const { readdirSync } = await import("node:fs");
+	const cmd = new URL("../photo-tools", import.meta.url).pathname;
+	for (const option of [
+		"--gap=",
+		"--border= ",
+		"--aspect=",
+		"--max-width=8e2",
+		"--columns=0x10",
+		"--max-height=8193",
+		"--quality=100.01",
+		"--max-bytes=1EB",
+		"--max-bytes=-1",
+		"--max-bytes=0.99B",
+		"--max-bytes=1e9999",
+		"--max-bytes=0",
+	]) {
+		const run = spawnSync(cmd, [option, image], { cwd: dir, encoding: "utf8" });
+		assert.equal(run.status, 1, option);
+		assert.ok(run.stderr.trim().length > 0);
+		assert.deepEqual(readdirSync(dir), ["portrait photo.tiff"]);
+	}
+});
