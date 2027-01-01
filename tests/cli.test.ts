@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempDisposableSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
+
+const scratch = mkdtempDisposableSync(join(tmpdir(), "photo-tools-"));
+after(() => scratch.remove());
 
 function fixture() {
-	const dir = mkdtempSync(join(tmpdir(), "photo-tools-"));
+	const dir = mkdtempSync(join(scratch.path, "case-"));
 	const image = join(dir, "portrait photo.tiff");
 	execFileSync("magick", [
 		"-size",
@@ -278,4 +281,34 @@ test("scriptedPreview", async () => {
 	assert.equal(run.status, 0, run.stderr);
 	assert.doesNotMatch(run.stdout, /Enter a layout/);
 	assert.match(run.stdout, /portrait photo.tiff/);
+});
+
+test("mixedFormats", async () => {
+	const { dir, image } = fixture();
+	const portrait = join(dir, "portrait.png");
+	execFileSync("magick", ["-size", "90x180", "xc:red", portrait]);
+	const out = join(dir, "blog.webp");
+	execFileSync(new URL("../photo-tools", import.meta.url).pathname, [
+		portrait,
+		image,
+		image,
+		"--max-width",
+		"401",
+		"--max-height",
+		"301",
+		"--max-bytes",
+		"10KB",
+		"-o",
+		out,
+	]);
+	const info = execFileSync(
+		"magick",
+		["identify", "-format", "%m %w %h %B", out],
+		{ encoding: "utf8" },
+	);
+	const [format, width, height, bytes] = info.split(" ");
+	assert.equal(format, "WEBP");
+	assert.ok(
+		Number(width) <= 401 && Number(height) <= 301 && Number(bytes) <= 10000,
+	);
 });
