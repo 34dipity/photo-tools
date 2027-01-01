@@ -202,3 +202,36 @@ test("largeSets", async () => {
 	assert.equal(tight.tiles.length, 10);
 	assert.ok(tight.tiles.every((t) => t.width > 0 && t.height > 0));
 });
+
+test("transposedStrips", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	for (const [width, height, count] of [
+		[1600, 1600, 124],
+		[211, 407, 5],
+		[379, 1600, 3],
+		[128, 128, 6],
+	]) {
+		const ratios = Array.from({ length: count }, (_, i) =>
+			count === 124 ? 2 / 3 : [2, 1.5, 0.75][i % 3],
+		);
+		const gap = 12,
+			border = 0;
+		const row = arrange(
+			ratios.map((r) => 1 / r),
+			{ layout: "row", width: height, height: width, border, gap },
+		);
+		const column = () =>
+			arrange(ratios, { layout: "column", width, height, border, gap });
+		assert.doesNotThrow(column);
+		assert.deepEqual(column(), {
+			width: row.height,
+			height: row.width,
+			tiles: row.tiles.map((t) => ({
+				x: t.y,
+				y: t.x,
+				width: t.height,
+				height: t.width,
+			})),
+		});
+	}
+});

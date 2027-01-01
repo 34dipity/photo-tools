@@ -183,10 +183,10 @@ function pack(ratios: number[], settings: Settings): Plan {
 	if (layout === "grid") return grid(ratios.length, settings);
 	if (ratios.length > 1 && layout === "top")
 		return rows([[ratios[0]], ratios.slice(1)], settings);
-	if (ratios.length > 1 && layout === "left") {
+	if ((ratios.length > 1 && layout === "left") || layout === "column") {
 		const values = ratios.map((r) => 1 / r);
 		return transpose(
-			rows([[values[0]], values.slice(1)], {
+			rows(layout === "column" ? [values] : [[values[0]], values.slice(1)], {
 				...settings,
 				width: settings.height,
 				height: settings.width,
@@ -201,11 +201,6 @@ function pack(ratios: number[], settings: Settings): Plan {
 		return rows(groups, settings);
 	}
 	if (settings.layout === "row") return rows([ratios], settings);
-	if (settings.layout === "column")
-		return rows(
-			ratios.map((r) => [r]),
-			settings,
-		);
 	let best: Plan | undefined;
 	let score = -Infinity;
 	for (const flip of [false, true]) {
