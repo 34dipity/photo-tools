@@ -180,3 +180,25 @@ test("roundedEdges", async () => {
 		}
 	}
 });
+
+test("largeSets", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	const s = {
+		layout: "auto",
+		width: 1600,
+		height: 1600,
+		border: 0,
+		gap: 12,
+		aspect: 1,
+	};
+	const photos = Array(10).fill(1);
+	const p = arrange(photos, s);
+	const covered = p.tiles.reduce((a, t) => a + t.width * t.height, 0);
+	assert.ok(
+		covered / (p.width * p.height) > 0.85,
+		`Covered ${covered} of ${p.width * p.height} pixels`,
+	);
+	const tight = arrange(photos, { ...s, width: 360, height: 360, gap: 100 });
+	assert.equal(tight.tiles.length, 10);
+	assert.ok(tight.tiles.every((t) => t.width > 0 && t.height > 0));
+});

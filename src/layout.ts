@@ -76,11 +76,16 @@ function* candidates(values: number[]) {
 		yield* splits(values);
 		return;
 	}
+	const totalRatio = sum(values);
 	for (let n = 1; n <= values.length; n++) {
+		const boundary = (i: number) => Math.round((i * values.length) / n);
+		yield Array.from({ length: n }, (_, i) =>
+			values.slice(boundary(i), boundary(i + 1)),
+		);
 		const groups: number[][] = [];
 		let line: number[] = [];
 		let total = 0;
-		const target = sum(values) / n;
+		const target = totalRatio / n;
 		for (const value of values) {
 			if (line.length && total + value / 2 > target) {
 				groups.push(line);
