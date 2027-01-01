@@ -5,7 +5,7 @@ import test from "node:test";
 test("horizontalStrip", async () => {
 	const source = new URL("../src/layout.ts", import.meta.url);
 	assert.ok(existsSync(source), "Provide the photo layout module");
-	const { arrange } = await import(source);
+	const { arrange } = await import("../src/layout.ts");
 	const plan = arrange([0.5, 1.5], {
 		layout: "row",
 		width: 1030,
@@ -87,4 +87,49 @@ test("fixedAspect", async () => {
 	}
 	assert.throws(() => arrange([1], { ...s, columns: 0 }), RangeError);
 	assert.throws(() => arrange([1], { ...s, gap: -1 }), RangeError);
+});
+
+test("pixelBounds", async () => {
+	const { arrange } = await import("../src/layout.ts");
+	for (const n of [1, 2, 3, 5, 8, 10, 17]) {
+		for (const layout of [
+			"row",
+			"column",
+			"rows",
+			"auto",
+			"grid",
+			"top",
+			"left",
+		]) {
+			const ratios = Array.from(
+				{ length: n },
+				(_, i) => [0.5, 1.25, 2, 0.75][i % 4],
+			);
+			const plan = arrange(ratios, {
+				layout,
+				width: 997,
+				height: 803,
+				gap: 7,
+				border: 13,
+				columns: 3,
+			});
+			assert.ok(plan.width <= 997 && plan.height <= 803);
+			assert.equal(plan.tiles.length, n);
+			for (const [i, t] of plan.tiles.entries()) {
+				assert.ok(t.x >= 13 && t.y >= 13 && t.width > 0 && t.height > 0);
+				assert.ok(
+					t.x + t.width <= plan.width - 13 &&
+						t.y + t.height <= plan.height - 13,
+				);
+				for (const u of plan.tiles.slice(i + 1)) {
+					assert.ok(
+						t.x + t.width + 7 <= u.x ||
+							t.y + t.height + 7 <= u.y ||
+							u.x + u.width + 7 <= t.x ||
+							u.y + u.height + 7 <= t.y,
+					);
+				}
+			}
+		}
+	}
 });
